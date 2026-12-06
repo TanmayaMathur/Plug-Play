@@ -18,3 +18,11 @@ D:\ResumeProjects\Plug-Play. Origin is TanmayaMathur/Plug-Play. Clean clone at e
 `uv sync --locked --extra dev --extra legacy --extra whisper`; `.venv/Scripts/plug-play.exe models-fetch` if the local cache is absent; `.venv/Scripts/python.exe -m pytest --cov=voice_agent`; `.venv/Scripts/plug-play.exe serve --port 8766`. Artifacts in `.local/` are local scratch only. Use `git log -3 --oneline` to identify local V2 commits.
 
 Implementation commit: `714f5322dee8f22c3c7d736bdfa4dc8df2bbcf30`. Documentation and measured evidence are recorded in the following local commit.
+
+## V2.1 local implementation milestone (7 December 2026)
+
+- Reused the locked environment and added Windows Speech WAV output, voice discovery, configurable rate, real stage reporting and cooperative cancellation. CLI and actual Chromium verified the local Whisper → mock LLM → Windows Speech path.
+- Installed a CUDA Torch overlay under .local without replacing the locked CPU environment. Actual RTX 4050 tiny FP32/FP16 and base FP16 ran. CPU-only auto fallback ran. Raw results captured locally.
+- Evaluated 25 clean English and 25 clean Hindi FLEURS utterances, plus controlled noise, speed and silence. Hindi tiny showed substantial recognition errors. Raw rows retained for the report.
+- The original Vercel homepage still renders the legacy page. Safe backend diagnostics returned 404. Remote main remains the original commit. No write to remote.
+- Remaining: consolidate raw V2.1 evidence, verify final suite/build, and finish release documentation. Credential rotation and contributor permissions remain external gates.

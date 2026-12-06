@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from .audio import decode, extract
 from .config import Settings
 from .errors import StudioError
+from .offline_tts import WindowsTTS
 from .providers import Registry
 
 Short = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1500)]
@@ -23,10 +24,10 @@ class Options(BaseModel):
     model_config = ConfigDict(extra="forbid")
     stt: Literal["mock", "whisper"] = "mock"
     llm: Literal["mock", "openrouter", "custom"] = "mock"
-    tts: Literal["tone", "azure"] = "tone"
+    tts: Literal["tone", "azure", "offline"] = "tone"
     model: str | None = Field(None, max_length=100)
     language: Literal["auto", "en", "hi"] = "auto"
-    voice: Literal["en-US-JennyNeural", "hi-IN-SwaraNeural"] = "en-US-JennyNeural"
+    voice: str = Field("auto", min_length=1, max_length=100)
     output: Literal["wav", "mp3"] = "wav"
     temperature: float = Field(0.2, ge=0, le=2)
     max_tokens: int = Field(200, ge=8, le=500)
@@ -44,6 +45,8 @@ class Session:
     lock: threading.Lock = field(default_factory=threading.Lock)
     history: list[dict[str, str]] = field(default_factory=list)
     context: str = ""
+    stage: str | None = None
+    cancelled: bool = False
 
 
 class Sessions:
@@ -83,6 +86,36 @@ class Sessions:
         finally:
             item.updated = time.monotonic()
             item.lock.release()
+
+    @contextmanager
+    def turn(self, token):
+        with self.use(token) as item:
+            with self.lock:
+                item.cancelled = False
+                item.stage = "starting"
+            try:
+                yield item
+            finally:
+                with self.lock:
+                    item.stage = None
+
+    def progress(self, token, *, cancel=False):
+        with self.lock:
+            self._expire()
+            item = self.records.get(token)
+            if not item:
+                raise StudioError(404, "session_missing", "Session is missing or expired.")
+            if cancel and item.stage:
+                item.cancelled = True
+            return {"stage": item.stage, "cancelling": bool(item.stage and item.cancelled)}
+
+    def checkpoint(self, item, stage):
+        if item is None:
+            return
+        with self.lock:
+            if item.cancelled:
+                raise StudioError(409, "cancelled", "Turn cancelled. Nothing was added to history.")
+            item.stage = stage
 
 
 class Studio:
@@ -129,10 +162,12 @@ class Studio:
         timings[name] = round((time.perf_counter() - start) * 1000, 3)
         return result
 
-    def _transcript(self, audio, options, timings):
+    def _transcript(self, audio, options, timings, session=None):
         self._check_size(audio)
         provider = self.pick(self.providers.stt, options.stt)
+        self.sessions.checkpoint(session, "preprocess")
         pcm, seconds = self._stage(timings, "preprocess", decode, audio, self.settings.max_audio_seconds)
+        self.sessions.checkpoint(session, "stt")
         text = self._stage(timings, "stt", provider.transcribe, pcm, options.language)
         return text[:1500], seconds
 
@@ -151,7 +186,12 @@ class Studio:
         tts = self.pick(self.providers.tts, options.tts)
         if options.tts == "tone" and options.output != "wav":
             raise StudioError(422, "unsupported_format", "The demo tone is available in WAV only.")
-        audio, mime = self._stage(timings, "tts", tts.speak, text[:3500], options.voice, options.output)
+        voice = options.voice
+        if isinstance(tts, WindowsTTS):
+            voice = tts.select_voice(voice, options.language)
+        elif options.tts == "azure" and voice == "auto":
+            voice = "hi-IN-SwaraNeural" if options.language == "hi" else "en-US-JennyNeural"
+        audio, mime = self._stage(timings, "tts", tts.speak, text[:3500], voice, options.output)
         return {"audio_b64": base64.b64encode(audio).decode(), "audio_type": mime}
 
     def synthesize(self, text, options):
@@ -172,7 +212,7 @@ class Studio:
             raise ValueError("Supply either text or audio.")
         if text is not None and not 1 <= len(text.strip()) <= 1500:
             raise StudioError(422, "invalid_text", "Enter 1–1,500 characters.")
-        with self.worker(), self.sessions.use(token) as session:
+        with self.worker(), self.sessions.turn(token) as session:
             start = time.perf_counter()
             times = {}
             llm = self.pick(self.providers.llm, options.llm)
@@ -185,7 +225,7 @@ class Studio:
                 self.pick(self.providers.tts, options.tts)
             seconds = None
             if audio is not None:
-                text, seconds = self._transcript(audio, options, times)
+                text, seconds = self._transcript(audio, options, times, session)
             context = json.dumps({"untrusted_document": session.context}, ensure_ascii=False)
             messages = [
                 {
@@ -197,10 +237,14 @@ class Studio:
                 *session.history[-6:],
                 {"role": "user", "content": text},
             ]
+            self.sessions.checkpoint(session, "llm")
             reply = self._stage(
                 times, "llm", llm.complete, messages, model, options.temperature, options.max_tokens
             )
+            if speak:
+                self.sessions.checkpoint(session, "tts")
             speech = self._speech(reply, options, times) if speak else {}
+            self.sessions.checkpoint(session, None)
             session.history.extend(
                 [{"role": "user", "content": text}, {"role": "assistant", "content": reply}]
             )

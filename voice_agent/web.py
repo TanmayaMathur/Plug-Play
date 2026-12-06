@@ -134,7 +134,7 @@ def create_app(settings=None, studio=None):
 
     app = FastAPI(
         title="Plug-Play Studio",
-        version="2.0.0",
+        version="2.1.0",
         debug=False,
         lifespan=lifespan,
         docs_url=None,
@@ -209,6 +209,14 @@ def create_app(settings=None, studio=None):
     def remove_session(authorization: str | None = Header(None)):
         with service.sessions.use(token(authorization), delete=True):
             return {"deleted": True}
+
+    @app.get("/v1/session/progress")
+    def progress(authorization: str | None = Header(None)):
+        return service.sessions.progress(token(authorization))
+
+    @app.post("/v1/session/cancel")
+    def cancel(authorization: str | None = Header(None)):
+        return service.sessions.progress(token(authorization), cancel=True)
 
     @app.get("/v1/session")
     def history(authorization: str | None = Header(None)):

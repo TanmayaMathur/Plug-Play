@@ -48,25 +48,24 @@ def main(argv=None):
             cmd.add_argument("text")
         if name in ("demo", "process", "synthesize"):
             cmd.add_argument("--out", default="response.wav")
-        if name in ("transcribe", "process"):
+        if name in ("transcribe", "process", "demo"):
             cmd.add_argument("--stt", choices=["whisper", "mock"], default="whisper")
             cmd.add_argument("--language", choices=["en", "hi", "auto"], default="auto")
         if name in ("chat", "process"):
             cmd.add_argument("--llm", choices=["mock", "openrouter", "custom"], default="mock")
             cmd.add_argument("--model")
-        if name in ("synthesize", "process"):
-            cmd.add_argument("--tts", choices=["tone", "azure"], default="tone")
-            cmd.add_argument(
-                "--voice",
-                choices=["en-US-JennyNeural", "hi-IN-SwaraNeural"],
-                default="en-US-JennyNeural",
-            )
+        if name == "demo":
+            cmd.add_argument("--audio", type=Path, help="Existing audio fixture for real Whisper")
+        if name in ("synthesize", "process", "demo"):
+            cmd.add_argument("--tts", choices=["tone", "azure", "offline"], default="offline")
+            cmd.add_argument("--voice", default="auto")
             cmd.add_argument("--format", dest="output", choices=["wav", "mp3"], default="wav")
         if name == "serve":
             cmd.add_argument("--port", type=int, default=8766)
         if name == "benchmark":
             cmd.add_argument("--trials", type=int, default=8)
             cmd.add_argument("--whisper-fixture", type=Path)
+            cmd.add_argument("--tts", choices=["tone", "offline"], default="tone")
             cmd.add_argument("--output-dir", type=Path, default=Path(".local/results"))
 
     args = parser.parse_args(argv)
@@ -99,7 +98,8 @@ def main(argv=None):
 
             print(
                 json.dumps(
-                    benchmark(settings, args.output_dir, args.trials, args.whisper_fixture), indent=2
+                    benchmark(settings, args.output_dir, args.trials, args.whisper_fixture, args.tts),
+                    indent=2,
                 )
             )
             return 0
@@ -130,9 +130,16 @@ def main(argv=None):
                     raise ValueError("Text must be 1–1500 characters.")
                 save_turn(studio.synthesize(args.text, options), args.out)
             elif args.cmd == "demo":
-                save_turn(
-                    studio.process(studio.sessions.create(), options, audio=demo_audio()), args.out
-                )
+                if args.audio:
+                    with args.audio.open("rb") as source:
+                        audio = source.read(settings.max_upload_bytes + 1)
+                elif options.stt == "mock":
+                    audio = demo_audio()
+                else:
+                    raise StudioError(
+                        422, "fixture_required", "Provide --audio or explicitly choose --stt mock."
+                    )
+                save_turn(studio.process(studio.sessions.create(), options, audio=audio), args.out)
             elif args.cmd == "chat":
                 print(
                     studio.process(studio.sessions.create(), options, text=args.text, speak=False)[

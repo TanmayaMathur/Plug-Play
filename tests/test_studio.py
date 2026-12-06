@@ -319,7 +319,7 @@ def test_decode_limits_and_evaluation():
 
 def test_cli_demo_and_sdk(tmp_path, capsys):
     target = tmp_path / "tone.wav"
-    assert main(["demo", "--out", str(target)]) == 0
+    assert main(["demo", "--stt", "mock", "--tts", "tone", "--out", str(target)]) == 0
     assert target.read_bytes().startswith(b"RIFF")
     assert json.loads(capsys.readouterr().out)["providers"]["tts"] == "tone"
     assert main(["chat", "local test"]) == 0

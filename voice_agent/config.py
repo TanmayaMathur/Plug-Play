@@ -22,7 +22,9 @@ class Settings(BaseModel):
     custom_llm_allow_loopback: bool = False
     whisper_model: Literal["tiny", "base", "small"] = "tiny"
     whisper_device: Literal["cpu", "cuda", "auto"] = "cpu"
+    whisper_precision: Literal["auto", "fp32", "fp16"] = "auto"
     whisper_cache: str = ".cache/whisper"
+    offline_speech_rate: int = Field(0, ge=-10, le=10)
     max_audio_seconds: int = Field(30, ge=1, le=90)
     max_upload_bytes: int = Field(5_242_880, ge=1024, le=10_485_760)
     max_sessions: int = Field(128, ge=1, le=512)

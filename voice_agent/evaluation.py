@@ -51,13 +51,13 @@ def csv_rows(path, rows):
         writer.writerows(rows)
 
 
-def benchmark(settings, path: Path, trials: int, fixture: Path | None = None):
+def benchmark(settings, path: Path, trials: int, fixture: Path | None = None, tts="tone"):
     if not 1 <= trials <= 100:
         raise ValueError("Use 1–100 trials.")
     path.mkdir(parents=True, exist_ok=True)
     rows = []
-    mode = "whisper/mock-llm/tone" if fixture else "mock-stt/mock-llm/tone"
-    options = Options(stt="whisper", language="en") if fixture else Options()
+    mode = ("whisper" if fixture else "mock-stt") + "/mock-llm/" + tts
+    options = Options(stt="whisper", language="en", tts=tts) if fixture else Options(tts=tts)
     source = fixture.read_bytes() if fixture else demo_audio()
     with Studio(settings) as studio:
         for trial in range(trials):

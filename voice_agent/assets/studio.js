@@ -2,6 +2,7 @@
 const el = id => document.getElementById(id);
 const controls = ["send", "record", "process", "upload", "clear", "reset"];
 let token, capabilities, recorder, stream, chunks, clock, recording, retry, inputURL, busy = false;
+let progressTimer, cancelRequested = false;
 const status = text => { el("status").textContent = text; };
 const setOptions = (id, items) => {
   el(id).replaceChildren(...items.map(value => new Option(value, value)));
@@ -22,10 +23,17 @@ function config() {
 }
 function mode() {
   const {stt, llm, tts} = config();
-  el("voice").disabled = tts !== "azure";
-  const names = {mock: "mock", whisper: "local Whisper", openrouter: "OpenRouter", custom: "configured custom endpoint",
-    tone: "demo tone", azure: "Azure Speech"};
-  el("mode").textContent = "STT: " + names[stt] + " · LLM: " + names[llm] + " · Audio: " + names[tts];
+  const voices = tts === "offline" ? Object.entries(capabilities.offline_voices)
+    .filter(([, locale]) => el("language").value === "auto" || locale.split("-")[0] === el("language").value)
+    .map(([name]) => name) : (tts === "azure" ? capabilities.voices : []);
+  const selected = el("voice").value;
+  setOptions("voice", ["auto", ...voices]);
+  if (voices.includes(selected)) el("voice").value = selected;
+  el("voice").disabled = tts === "tone";
+  const names = {mock: "mock", whisper: "local Whisper", openrouter: "live OpenRouter", custom: "configured custom endpoint",
+    tone: "simulated tone", azure: "live Azure Speech", offline: "local Windows speech"};
+  el("mode").textContent = "STT: " + names[stt] + " · LLM: " + names[llm] + " · Audio: " + names[tts] +
+    (tts === "offline" && !voices.length ? " · No installed speech voice for this language." : "");
 }
 function block(active) {
   busy = active;
@@ -36,7 +44,20 @@ function block(active) {
 async function run(fn, repeat = false) {
   if (busy) return;
   block(true);
+  cancelRequested = false;
   status("Processing…");
+  if (repeat) {
+    el("cancel").hidden = false;
+    el("cancel").disabled = false;
+    const labels = {starting:"Starting…", preprocess:"Preparing audio…", stt:"Transcribing…",
+      llm:"Generating response…", tts:"Synthesizing speech…"};
+    progressTimer = setInterval(async () => {
+      try {
+        const state = await api("/v1/session/progress");
+        if (busy && state.stage && !cancelRequested) status(labels[state.stage]);
+      } catch (_) { /* The turn response reports any failure. */ }
+    }, 2500);
+  }
   el("retry").hidden = true;
   retry = null;
   try {
@@ -44,11 +65,13 @@ async function run(fn, repeat = false) {
     status(recorder?.state === "recording" ? "Recording…" : "Ready.");
   } catch (err) {
     status(err.message);
-    if (repeat) {
+    if (repeat && !cancelRequested) {
       retry = fn;
       el("retry").hidden = false;
     }
   } finally {
+    clearInterval(progressTimer);
+    el("cancel").hidden = true;
     block(false);
   }
 }
@@ -91,7 +114,7 @@ el("chat").addEventListener("submit", event => {
   }, true);
 });
 el("llm").onchange = () => { setOptions("model", capabilities.llm[el("llm").value]); mode(); };
-["stt", "tts"].forEach(k => { el(k).onchange = mode; });
+["stt", "tts", "language"].forEach(k => { el(k).onchange = mode; });
 function previewAudio(file) {
   if (inputURL) URL.revokeObjectURL(inputURL);
   inputURL = URL.createObjectURL(file);
@@ -171,13 +194,24 @@ el("reset").onclick = () => run(async () => {
   await refresh();
 });
 el("retry").onclick = () => { if (retry) run(retry, true); };
+el("cancel").onclick = async () => {
+  try {
+    const state = await api("/v1/session/cancel", {method:"POST"});
+    if (busy && state.cancelling) {
+      cancelRequested = true;
+      el("cancel").disabled = true;
+      status("Cancelling after the current stage…");
+    }
+  } catch (err) { status(err.message); }
+};
 run(async () => {
   capabilities = await api("/v1/providers");
   setOptions("stt", capabilities.stt);
   setOptions("llm", Object.keys(capabilities.llm));
   setOptions("model", capabilities.llm.mock);
   setOptions("tts", capabilities.tts);
-  setOptions("voice", capabilities.voices);
+  if (capabilities.tts.includes("offline")) el("tts").value = "offline";
+  if (capabilities.stt.includes("whisper")) el("stt").value = "whisper";
   token = (await api("/v1/sessions", {method: "POST"})).token;
   mode();
   await refresh();
