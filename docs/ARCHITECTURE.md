@@ -10,7 +10,7 @@ flowchart LR
     F --> G[Whisper or mock STT]
     G --> H[OpenRouter, custom or mock LLM]
     E --> H
-    H --> I[Azure Speech or demo tone]
+    H --> I[Windows Speech, Azure or demo tone]
     I --> D
 ```
 
@@ -28,3 +28,7 @@ with Studio() as studio:
 ```
 
 Each testable adapter owns the I/O it needs. FFmpeg reads and writes pipes only. Whisper loads and caches one model per Studio process. Context is a bounded, structured string in the prompt. It does not perform retrieval. Use one Uvicorn worker with the in-memory session store.
+
+## V2.1 processing
+
+Windows Speech discovery identifies locale-matched voice names from System.Speech. Each synthesis uses an isolated, timeout-bounded subprocess. Text travels over stdin as JSON and spoken WAV returns through stdout. A session tracks the current stage and cancellation through its per-turn state. FastAPI exposes that state without blocking the UI while the synchronous inference worker runs. These controls are designed around the local process and its single-worker session store.

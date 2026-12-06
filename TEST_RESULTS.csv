@@ -32,18 +32,35 @@ pytest,test_benchmark_outputs,PASS,
 pytest,test_configuration_env,PASS,
 pytest,test_unexpected_failure_is_redacted,PASS,
 pytest,test_real_http_to_explicit_loopback_adapter,PASS,
-Chromium,startup,PASS,local browser fixture
-Chromium,context upload and clear,PASS,local browser fixture
-Chromium,text route,PASS,local browser fixture
-Chromium,audio upload,PASS,local browser fixture
-Chromium,rendered audio player,PASS,local browser fixture
-Chromium,recording with controlled microphone fixture,PASS,local browser fixture
-Chromium,session reset,PASS,local browser fixture
-Chromium,error and retry,PASS,local browser fixture
-Chromium,390 px viewport,PASS,local browser fixture
-Chromium,no browser JavaScript errors,PASS,local browser fixture
-gates,Live OpenRouter,BLOCKED,No newly authorized credentials
-gates,Live Azure Speech,BLOCKED,No newly authorized credentials
-gates,CUDA execution,BLOCKED,CPU lock; GPU not reserved exclusively
-gates,Hindi real speech evaluation,SKIPPED,No validated Hindi fixture in this run
-gates,Remote CI,SKIPPED,Local-only instruction
+pytest,test_windows_speech_voices_and_wav,PASS,
+pytest,test_windows_timeout_redacts_provider_detail,PASS,
+pytest,test_local_voice_metadata_and_real_speech,PASS,
+pytest,test_cancel_waits_for_active_stage_and_never_commits_turn,PASS,
+pytest,test_unavailable_offline_does_not_substitute_tone,PASS,
+pytest,test_windows_concurrent_unicode_speech_no_artifacts,PASS,
+pytest,test_mixed_dns_rejected,PASS,
+pytest,test_provider_refuses_encoded_payload_and_cleartext_auth,PASS,
+Chromium,startup,PASS,Local controlled fixture
+Chromium,context upload and clear,PASS,Local controlled fixture
+Chromium,text route,PASS,Local controlled fixture
+Chromium,audio upload,PASS,Local controlled fixture
+Chromium,rendered audio player,PASS,Local controlled fixture
+Chromium,offline voice playback,PASS,Local controlled fixture
+Chromium,Whisper upload to mock LLM to offline speech playback,PASS,Local controlled fixture
+Chromium,recording with controlled microphone fixture,PASS,Local controlled fixture
+Chromium,session reset,PASS,Local controlled fixture
+Chromium,error and retry,PASS,Local controlled fixture
+Chromium,390 px viewport,PASS,Local controlled fixture
+Chromium,no browser JavaScript errors,PASS,Local controlled fixture
+supplemental,CPU auto fallback,PASS,Locked CPU PyTorch performed actual Whisper inference
+supplemental,CUDA tiny FP32,PASS,RTX 4050 actual cuda:0
+supplemental,CUDA tiny FP16,PASS,RTX 4050 actual cuda:0; retried after GPU preflight hold
+supplemental,CUDA base FP16,PASS,RTX 4050 actual cuda:0
+supplemental,CUDA speech pipeline,PASS,CUDA Whisper plus mock LLM plus Windows Speech WAV
+supplemental,OpenRouter live,BLOCKED,No newly authorized credentials
+supplemental,Azure Speech live,BLOCKED,No newly authorized credentials
+supplemental,Hindi Windows speech,BLOCKED,No compatible installed voice
+supplemental,Vercel server-generated audio,BLOCKED,Legacy health diagnostics returned 404; no billable POST
+supplemental,External custom LLM live,BLOCKED,No authorized external endpoint
+supplemental,Genuine local LLM,SKIPPED,No existing runtime; optional download deferred
+supplemental,Remote CI,SKIPPED,Local-only scope

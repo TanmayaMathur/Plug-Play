@@ -1,44 +1,58 @@
-# Plug-Play Studio
+# Plug-Play Studio V2.1
 
-Local voice-agent workbench. Record or upload audio, transcribe with Whisper, select a language model, and play back a response. The shared Python SDK runs under the CLI and the FastAPI service.
+A local voice-agent workbench with real Whisper transcription, configurable LLM providers and optional Windows speech synthesis. Studio, the CLI and the installable Python SDK share a bounded FastAPI-backed pipeline.
 
-The August 2025 Tequity Hackathon prototype was a team project. Runner-up and Team Leader are user-supplied achievements. The original team reference is [Rajpatel800/tequity](https://github.com/Rajpatel800/tequity). This branch keeps the original Git history. The December 2026 changes introduce the Studio interface, shared providers, session isolation, tested REST endpoints, and repeatable evaluation.
+**Project history** — August 2025 Tequity Hackathon team prototype. Runner-up and Team Leader are user-supplied achievements. The original collaboration is credited to [Rajpatel800/tequity](https://github.com/Rajpatel800/tequity). V2 and V2.1 are December 2026 AI-assisted modernization. [GitHub repository](https://github.com/TanmayaMathur/Plug-Play) · [Original prototype on Vercel](https://geek-godzzz.vercel.app/). V2.1 is local; the legacy Vercel deployment is not a verified working demo.
 
-![Local Studio screenshot showing a mock conversation](docs/studio-screenshot.png)
+![Verified local Studio with Whisper and Windows speech](docs/studio-screenshot.png)
 
-## Run locally
+## Run the local demo
 
-Install Git, uv, and FFmpeg. Run from the repository root on Windows.
-
-```powershell
-uv sync --locked --python 3.11
-uv run --no-sync plug-play demo --out .local-demo.wav
-uv run --no-sync plug-play serve --port 8766
-```
-
-Open http://127.0.0.1:8766. The default demo uses deterministic mock STT, mock LLM, and an audible tone instead of synthesized speech. Studio labels each selected provider. The UI supports microphone recording, uploads, document previews, text chat, playback and session reset.
-
-For real local transcription:
+Install Git, uv, and FFmpeg. From the repository root on Windows:
 
 ```powershell
 uv sync --locked --python 3.11 --extra whisper
 uv run --no-sync plug-play models-fetch
-uv run --no-sync plug-play transcribe input.wav --language en
-uv run --no-sync plug-play process input.wav --out demo-tone.wav
+uv run --no-sync plug-play serve --port 8766
 ```
 
-## Architecture and scope
+Open [Studio](http://127.0.0.1:8766). Select **Whisper** and **offline** with an installed English voice. Keep **mock** as the LLM. Record or upload a short clip and choose **Process audio**. Studio plays actual local spoken WAV output and labels the LLM as simulated. After model acquisition this path needs no cloud credentials. The deterministic tone remains an explicit test option.
 
-Browser / REST / CLI → shared Studio → FFmpeg → STT → LLM → TTS. Document context and conversation history are bounded per session. Whisper runs locally; OpenRouter and the administrator-configured OpenAI-compatible endpoint are optional LLM paths. Azure Speech provides cloud WAV or MP3 synthesis. The original Flask filename is a thin, localhost-only compatibility module with status endpoints. V2 application functionality uses FastAPI REST. Streaming is outside this release.
+```powershell
+uv run --no-sync plug-play providers
+uv run --no-sync plug-play demo --audio .local/jfk.wav --language en --out .local/spoken.wav
+```
 
-- [Setup and model acquisition](docs/INSTALLATION.md)
-- [Architecture and SDK](docs/ARCHITECTURE.md)
-- [Provider configuration](docs/PROVIDER_GUIDE.md)
-- [API reference](docs/API_REFERENCE.md)
-- [Security and privacy](docs/SECURITY_AND_PRIVACY.md)
-- [Testing](docs/TESTING.md) and [benchmarks](docs/BENCHMARK_RESULTS.md)
-- [Original vs modernized](docs/ORIGINAL_VS_MODERNIZED.md) and [resume claims](docs/RESUME_CLAIM_VERIFICATION.md)
+Windows English David and Zira were verified. Hindi transcription produces output but showed poor tiny-model accuracy on the recorded subset. Hindi synthesis needs an installed compatible Hindi Windows voice; none was detected here. Reset history and uploaded context using the session controls. Cancel stops a turn at the next stage boundary.
 
-## Publication status
+## Architecture
 
-The historic public snapshot contains credential-shaped material, including compiled copies. Owners should rotate and revoke those credentials and assess public clones/forks. This branch removes the material from current source while preserving history. The original MIT statement has been withdrawn pending contributor permissions. No new license has been assigned. Keep the V2 work local pending owner approval and rights review.
+Browser, REST and CLI → shared Studio SDK → FFmpeg → STT → LLM → TTS. Documents and conversation history stay bounded within a session. V2.1 adds Windows Speech output, progress and cancellation to the V2 architecture. [Original versus modernized](docs/ORIGINAL_VS_MODERNIZED.md). The original Flask filename retains a small local compatibility module.
+
+| Stage | Choices |
+|---|---|
+| STT | Local Whisper CPU/CUDA, deterministic test STT |
+| LLM | Mock, OpenRouter, explicitly approved OpenAI-compatible endpoint |
+| TTS | Windows Speech WAV, Azure Speech adapter, simulated tone |
+
+The regular lock installs CPU Torch. CUDA was verified on RTX 4050 using an isolated overlay. OpenRouter and Azure are fixture-verified only. [Architecture and SDK](docs/ARCHITECTURE.md) · [Install and device setup](docs/INSTALLATION.md) · [Provider configuration](docs/PROVIDER_GUIDE.md) · [REST API](docs/API_REFERENCE.md)
+
+## Evidence and release status
+
+**41 pytest cases and 12 Chromium checks passed locally.** Coverage measured 87% overall and 95% for the core pipeline. Real browser audio passed with local Whisper and Windows Speech. The locked install and fresh wheel passed. See [testing](docs/TESTING.md) and the [benchmark report](docs/BENCHMARK_RESULTS.md) for CPU/GPU timings and the 25-English / 25-Hindi evaluation.
+
+The current scan found no credential-pattern matches. Historical exposed credential material remains reachable and owners must confirm revocation/rotation. Original redistribution authorization, including any proposed license, is pending. V2.1 is suitable for a scoped local demo. Public release and deployment are on hold. [Security and credential checklist](docs/SECURITY_AND_PRIVACY.md) · [Release preparation](docs/RELEASE_V21.md) · [Final engineering report](FINAL_ENGINEERING_REPORT.md)
+
+## Two-to-three-minute recruiter walkthrough
+
+Prepare the model and start Studio ahead of time. Capture your own short English sample or prepare the project's public JFK fixture once.
+
+```powershell
+New-Item -ItemType Directory -Force .local | Out-Null
+Invoke-WebRequest 'https://raw.githubusercontent.com/openai/whisper/86098128c0b4f24f0e2aa2994de830614b474227/tests/jfk.flac' -OutFile .local/jfk.flac
+ffmpeg -y -i .local/jfk.flac -ac 1 -ar 16000 -c:a pcm_s16le .local/jfk.wav
+```
+
+1. Use English, Whisper, mock LLM and Windows offline speech. Upload the fixture, wait for the transcript, and play the spoken reply.
+2. Walk through the on-screen stage timings and session reset. Point out which stage uses simulated text.
+3. Show the CPU/CUDA table and English/Hindi error results. Explain the small sample sizes and the limits of this machine's Hindi speech capability. [Interview notes](docs/TECHNICAL_INTERVIEW_GUIDE.md)

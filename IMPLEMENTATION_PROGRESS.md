@@ -26,3 +26,7 @@ Implementation commit: `714f5322dee8f22c3c7d736bdfa4dc8df2bbcf30`. Documentation
 - Evaluated 25 clean English and 25 clean Hindi FLEURS utterances, plus controlled noise, speed and silence. Hindi tiny showed substantial recognition errors. Raw rows retained for the report.
 - The original Vercel homepage still renders the legacy page. Safe backend diagnostics returned 404. Remote main remains the original commit. No write to remote.
 - Remaining: consolidate raw V2.1 evidence, verify final suite/build, and finish release documentation. Credential rotation and contributor permissions remain external gates.
+
+## V2.1 release evidence checkpoint (7 December 2026)
+
+Implementation is committed as `41646cc44258df44089feea428ae2fdd7873b602`. Follow-up evidence consolidates 41 pytest passes, 12 Chromium passes, 87% overall / 95% core coverage, the fresh wheel speech smoke, locked package checks, CUDA comparison and FLEURS evaluation. Raw rows are in the existing CSVs and benchmark JSON. Keep the separate CPU lock and ignored CUDA overlay. The follow-up commit carries documentation and release preparation. Readiness is 89/100. External gates remain historical credential revocation, contributor consent, and newly authorized cloud credentials and deployment.

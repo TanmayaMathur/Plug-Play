@@ -1,20 +1,41 @@
-﻿trial,mode,phase,status,rss_before_bytes,rss_after_bytes,preprocess,stt,llm,tts,total
-1,mock-stt/mock-llm/tone,first,PASS,48791552,49192960,110.543,0.002,0.001,1.581,112.262
-2,mock-stt/mock-llm/tone,warm,PASS,49192960,49213440,105.788,0.003,0.002,1.641,107.548
-3,mock-stt/mock-llm/tone,warm,PASS,49213440,49299456,102.553,0.004,0.002,2.602,105.305
-4,mock-stt/mock-llm/tone,warm,PASS,49299456,49332224,112.646,0.003,0.002,3.133,115.937
-5,mock-stt/mock-llm/tone,warm,PASS,49332224,49410048,107.661,0.003,0.002,3.112,110.963
-6,mock-stt/mock-llm/tone,warm,PASS,49410048,49442816,103.434,0.003,0.002,3.087,106.682
-7,mock-stt/mock-llm/tone,warm,PASS,49442816,49455104,108.977,0.004,0.003,3.092,112.248
-8,mock-stt/mock-llm/tone,warm,PASS,49455104,49455104,106.141,0.004,0.003,2.925,109.24
-9,mock-stt/mock-llm/tone,warm,PASS,49455104,49455104,103.505,0.003,0.003,3.03,106.679
-10,mock-stt/mock-llm/tone,warm,PASS,49455104,49455104,101.005,0.004,0.002,2.753,103.934
-11,mock-stt/mock-llm/tone,warm,PASS,49455104,49463296,101.208,0.002,0.002,3.006,104.344
-12,mock-stt/mock-llm/tone,warm,PASS,49463296,49463296,100.816,0.004,0.003,2.934,103.937
-1,whisper/mock-llm/tone,first,PASS,49586176,518946816,136.649,6494.494,0.002,2.205,6633.528
-2,whisper/mock-llm/tone,warm,PASS,518946816,530083840,131.285,992.045,0.003,3.7,1127.21
-3,whisper/mock-llm/tone,warm,PASS,530083840,533000192,126.736,934.897,0.003,3.497,1065.302
-4,whisper/mock-llm/tone,warm,PASS,533000192,483663872,119.424,992.714,0.003,4.26,1116.608
-5,whisper/mock-llm/tone,warm,PASS,483663872,492986368,133.633,1103.863,0.002,2.049,1239.7
-6,whisper/mock-llm/tone,warm,PASS,492986368,490655744,119.451,1001.72,0.002,4.194,1125.557
-7,whisper/mock-llm/tone,warm,PASS,490655744,493281280,114.41,963.73,0.003,2.591,1080.897
+﻿version,trial,mode,phase,status,rss_before_bytes,rss_after_bytes,preprocess,stt,llm,tts,total,run,requested,actual_device,model,precision,stt_ms,model_init_ms,synchronized_total_ms,rtf,peak_torch_reserved_bytes,audio_seconds,peak_torch_allocated_bytes,torch,reason,transcript
+2.0,1,mock-stt/mock-llm/tone,first,PASS,48791552,49192960,110.543,0.002,0.001,1.581,112.262,,,,,,,,,,,,,,,
+2.0,2,mock-stt/mock-llm/tone,warm,PASS,49192960,49213440,105.788,0.003,0.002,1.641,107.548,,,,,,,,,,,,,,,
+2.0,3,mock-stt/mock-llm/tone,warm,PASS,49213440,49299456,102.553,0.004,0.002,2.602,105.305,,,,,,,,,,,,,,,
+2.0,4,mock-stt/mock-llm/tone,warm,PASS,49299456,49332224,112.646,0.003,0.002,3.133,115.937,,,,,,,,,,,,,,,
+2.0,5,mock-stt/mock-llm/tone,warm,PASS,49332224,49410048,107.661,0.003,0.002,3.112,110.963,,,,,,,,,,,,,,,
+2.0,6,mock-stt/mock-llm/tone,warm,PASS,49410048,49442816,103.434,0.003,0.002,3.087,106.682,,,,,,,,,,,,,,,
+2.0,7,mock-stt/mock-llm/tone,warm,PASS,49442816,49455104,108.977,0.004,0.003,3.092,112.248,,,,,,,,,,,,,,,
+2.0,8,mock-stt/mock-llm/tone,warm,PASS,49455104,49455104,106.141,0.004,0.003,2.925,109.24,,,,,,,,,,,,,,,
+2.0,9,mock-stt/mock-llm/tone,warm,PASS,49455104,49455104,103.505,0.003,0.003,3.03,106.679,,,,,,,,,,,,,,,
+2.0,10,mock-stt/mock-llm/tone,warm,PASS,49455104,49455104,101.005,0.004,0.002,2.753,103.934,,,,,,,,,,,,,,,
+2.0,11,mock-stt/mock-llm/tone,warm,PASS,49455104,49463296,101.208,0.002,0.002,3.006,104.344,,,,,,,,,,,,,,,
+2.0,12,mock-stt/mock-llm/tone,warm,PASS,49463296,49463296,100.816,0.004,0.003,2.934,103.937,,,,,,,,,,,,,,,
+2.0,1,whisper/mock-llm/tone,first,PASS,49586176,518946816,136.649,6494.494,0.002,2.205,6633.528,,,,,,,,,,,,,,,
+2.0,2,whisper/mock-llm/tone,warm,PASS,518946816,530083840,131.285,992.045,0.003,3.7,1127.21,,,,,,,,,,,,,,,
+2.0,3,whisper/mock-llm/tone,warm,PASS,530083840,533000192,126.736,934.897,0.003,3.497,1065.302,,,,,,,,,,,,,,,
+2.0,4,whisper/mock-llm/tone,warm,PASS,533000192,483663872,119.424,992.714,0.003,4.26,1116.608,,,,,,,,,,,,,,,
+2.0,5,whisper/mock-llm/tone,warm,PASS,483663872,492986368,133.633,1103.863,0.002,2.049,1239.7,,,,,,,,,,,,,,,
+2.0,6,whisper/mock-llm/tone,warm,PASS,492986368,490655744,119.451,1001.72,0.002,4.194,1125.557,,,,,,,,,,,,,,,
+2.0,7,whisper/mock-llm/tone,warm,PASS,490655744,493281280,114.41,963.73,0.003,2.591,1080.897,,,,,,,,,,,,,,,
+2.1,1,whisper/mock-llm/offline,first,PASS,50331648,519135232,132.069,8574.259,0.002,840.282,9547.679,offline_chain,,,,,,,,,,,,,,
+2.1,2,whisper/mock-llm/offline,warm,PASS,519135232,530563072,120.932,975.263,0.002,775.691,1873.306,offline_chain,,,,,,,,,,,,,,
+2.1,3,whisper/mock-llm/offline,warm,PASS,530563072,530960384,133.959,976.064,0.002,736.281,1847.684,offline_chain,,,,,,,,,,,,,,
+2.1,4,whisper/mock-llm/offline,warm,PASS,530960384,481148928,122.841,1012.444,0.003,784.034,1920.821,offline_chain,,,,,,,,,,,,,,
+2.1,5,whisper/mock-llm/offline,warm,PASS,481148928,483762176,134.576,919.835,0.002,699.132,1754.831,offline_chain,,,,,,,,,,,,,,
+2.1,1,,cold,PASS,,,,,,,,device_comparison,cpu,cpu,tiny,fp32,3918.36,847.885,4053.689,0.3562,,11.0,,2.14.1+cu130,,
+2.1,2,,warm,PASS,,,,,,,,device_comparison,cpu,cpu,tiny,fp32,1011.982,,1137.487,0.092,,11.0,,2.14.1+cu130,,
+2.1,3,,warm,PASS,,,,,,,,device_comparison,cpu,cpu,tiny,fp32,900.87,,1026.656,0.0819,,11.0,,2.14.1+cu130,,
+2.1,1,,cold,PASS,,,,,,,,device_comparison,cuda,cuda:0,tiny,fp32,2149.157,750.191,2277.41,0.1954,255852544,11.0,228704256,2.14.1+cu130,,
+2.1,2,,warm,PASS,,,,,,,,device_comparison,cuda,cuda:0,tiny,fp32,369.898,,515.18,0.0336,255852544,11.0,228704256,2.14.1+cu130,,
+2.1,3,,warm,PASS,,,,,,,,device_comparison,cuda,cuda:0,tiny,fp32,415.812,,557.199,0.0378,255852544,11.0,228704256,2.14.1+cu130,,
+2.1,,,,BLOCKED,,,,,,,,device_comparison,cuda,,tiny,fp16,,,,,,,,,GPU preflight showed other activity or low free memory,
+2.1,1,,cold,PASS,,,,,,,,device_comparison,cuda,cuda:0,base,fp16,2619.698,1494.793,2754.008,0.2382,627048448,11.0,599658496,2.14.1+cu130,,
+2.1,2,,warm,PASS,,,,,,,,device_comparison,cuda,cuda:0,base,fp16,799.718,,921.309,0.0727,627048448,11.0,599658496,2.14.1+cu130,,
+2.1,3,,warm,PASS,,,,,,,,device_comparison,cuda,cuda:0,base,fp16,784.942,,913.119,0.0714,627048448,11.0,599658496,2.14.1+cu130,,
+2.1,1,,cold,PASS,,,,,,,,device_comparison,cuda,cuda:0,tiny,fp16,2909.285,857.021,3039.568,0.2645,255852544,11.0,228704256,2.14.1+cu130,,And so my fellow Americans ask not what your country can do for you ask what you can do for your country.
+2.1,2,,warm,PASS,,,,,,,,device_comparison,cuda,cuda:0,tiny,fp16,501.967,,630.005,0.0456,255852544,11.0,228704256,2.14.1+cu130,,And so my fellow Americans ask not what your country can do for you ask what you can do for your country.
+2.1,3,,warm,PASS,,,,,,,,device_comparison,cuda,cuda:0,tiny,fp16,513.408,,636.756,0.0467,255852544,11.0,228704256,2.14.1+cu130,,And so my fellow Americans ask not what your country can do for you ask what you can do for your country.
+2.1,1,,cold,PASS,,,,,,,,device_comparison,auto,cpu,tiny,auto,2571.284,570.145,2715.244,0.2338,,11.0,,2.15.0+cpu,,And so my fellow Americans ask not what your country can do for you ask what you can do for your country.
+2.1,2,,warm,PASS,,,,,,,,device_comparison,auto,cpu,tiny,auto,903.444,,1022.927,0.0821,,11.0,,2.15.0+cpu,,And so my fellow Americans ask not what your country can do for you ask what you can do for your country.
+2.1,3,,warm,PASS,,,,,,,,device_comparison,auto,cpu,tiny,auto,1045.009,,1172.052,0.095,,11.0,,2.15.0+cpu,,And so my fellow Americans ask not what your country can do for you ask what you can do for your country.

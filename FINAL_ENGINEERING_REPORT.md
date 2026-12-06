@@ -1,41 +1,51 @@
-# Plug-Play Studio V2 engineering handoff
+# Plug-Play Studio V2.1 engineering handoff
 
-**Local implementation delivered. Publication verdict: NO-GO pending credential rotation and contributor/licensing clearance.** The original repository remains at the audited snapshot until an explicitly approved publication. This report covers local V2, not a claim about the historical hackathon build.
+**Readiness: 89/100, up from V2's 85/100.** Local functional and technical interview demonstrations are **GO**. GitHub publication and public cloud deployment are **NO-GO** pending credential-owner revocation and contributor redistribution clearance.
 
-- Baseline: `e8944cba4e5c16ef7e46d78e671ce3e0f2fa026b`. Branch: `feature/plug-play-v2`.
-- Main commit and evidence commit are available in the local branch log. No remote push, merge, rewrite or deployment.
-- Implemented a local FastAPI Studio, installable CLI/SDK, one shared audio/text pipeline, bounded FFmpeg, cached Whisper, provider adapters, document context and session lifecycle. The old Flask entry is a small compatibility service. Missing live configuration fails explicitly.
-- Configuration omits provider secrets from source and browser state. Host/Origin restrictions, DNS pinning, no redirects, bounded body/audio/document processing, rate limits, safe errors and session lock/isolation tests are in place. Historic credential patterns remain reachable by design under the no-rewrite instruction. Owners need to rotate/revoke.
-- CPU: Python 3.11.15, Torch 2.15.0+cpu, FFmpeg 8.1. This run exercised local Whisper tiny in the shared voice pipeline. CUDA, Hindi evaluation beyond language configuration, natural offline TTS, WebSockets/streaming and RAG are outside verified scope. Live cloud integration was blocked by lack of authorized test credentials.
-- Test evidence: **33 pytest cases + 10 Chromium checks passed**, zero final failures. Test ledger also records **3 blocked** and **2 skipped**. The offline demo and installed wheel were exercised. Coverage: **86% overall**, core 95%, adapters 86%, SSRF helper 97%. The planned GitHub Actions workflow has not run remotely.
-- Audit: pip-audit reported no known vulnerabilities for 46 runtime package entries audited across core, Whisper and legacy extras. This does not establish that underlying programs or all inputs are safe. Historical credential exposure and licensing remain blockers.
+## What changed and what ran
 
-## Measured results
+- Real English Windows speech with voice discovery, configured speaking rate, bounded subprocess execution and no intermediate audio file. David and Zira ran. No installed Hindi Windows Speech voice was detected. The tone remains an explicitly simulated test provider.
+- Verified the complete browser path using actual local Whisper, a mock LLM and actual local spoken WAV playback. Studio now reports processing stages and supports cooperative cancellation before subsequent stages or history commits. An active inference or provider operation may finish before cancellation takes effect.
+- Verified real RTX 4050 Whisper tiny FP32/FP16, base FP16, model caching and CPU-only automatic fallback. CUDA used a Torch 2.14.1+cu130 overlay. Locked CPU used Torch 2.15.0+cpu. No other project or process was modified.
+- Forty-one pytest and twelve Chromium checks passed. Supplemental checks recorded five pass, zero fail, five blocked and two skipped. Coverage is 87% overall, 95% core, 85% for the provider adapters and 88% for the offline speech module. Corpus outcomes are scored separately; four English noisy variants returned no transcript.
+- Locked sync, compatibility check, wheel build and installed-wheel offline speech passed. Dependency audit found no known vulnerabilities across 46 checked runtime entries. Remote CI was not run. The deterministic fixture chain and actual CPU and CUDA offline chains ran locally. The optional model-backed local chain was skipped and the live cloud chain is blocked.
 
-| Pipeline | Warm n | Warm median | Warm p95 | First call |
-|---|---:|---:|---:|---:|
-| Mock STT + mock LLM + tone | 11 | 106.7 ms | 115.9 ms | 112.3 ms |
-| Actual CPU Whisper tiny + mock LLM + tone | 6 | 1,121.1 ms | 1,239.7 ms | 6,633.5 ms |
+## Measurements
 
-The same public JFK English fixture was evaluated clean, with fixed noise and at 1.2× playback speed. The three variants scored 0 WER and 0 CER under the documented normalization. Silence was rejected. The evaluation's maximum process working set was approximately 513 MiB. These are scoped results for one underlying utterance, not a general accuracy or cloud conversational latency estimate.
+| Configuration | Warm median | Warm p95 | First call | Measurement |
+|---|---:|---:|---:|---|
+| CPU tiny FP32 | 956 ms | 1,012 ms | 3,918 ms | Whisper, n=2 warm, same CUDA-capable Python overlay running on CPU |
+| CUDA tiny FP32 | 393 ms | 416 ms | 2,149 ms | Whisper, n=2 warm, 218 MiB allocated / 244 MiB reserved peak |
+| CUDA tiny FP16 | 508 ms | 513 ms | 2,909 ms | Whisper, n=2 warm, 218 MiB allocated / 244 MiB reserved peak |
+| CUDA base FP16 | 792 ms | 800 ms | 2,620 ms | Whisper, n=2 warm, 572 MiB allocated / 598 MiB reserved peak |
+| CPU Whisper + mock LLM + Windows Speech | 1,860 ms | 1,921 ms | 9,548 ms | Complete turn, n=4 warm |
+| CUDA Whisper + mock LLM + Windows Speech | — | — | — | One warm complete turn, 1,810 ms, including 1,119 ms real TTS |
 
-## Readiness score
+On this 11-second English clip, CUDA tiny FP32 ran about **2.43×** faster than CPU tiny FP32. Tiny FP16 ran about **1.88×** faster than the same CPU baseline and was slower than observed FP32. This is a small local smoke comparison. Model load, warm real-time factor, and raw timings are in the benchmark files. The CUDA chain's valid spoken WAV was verified in the runtime; browser E2E used CPU.
 
-| Area | Score | Reason |
+FLEURS clean English (25 distinct utterances): **16.1% WER / 7.1% CER**. Clean Hindi (25 distinct): **146.9% WER / 120.0% CER**. Insertions can drive these metrics above 100%. These results indicate poor Hindi performance with tiny on this subset. Ten noisy and ten faster derivatives, plus two silence and two invalid fixtures, are reported separately. No general recognition accuracy or conversational latency claim follows.
+
+## Release and hosting status
+
+- Original base/public main remains `e8944cba4e5c16ef7e46d78e671ce3e0f2fa026b`. At verification, public main was the only remote branch. Local development branch is `feature/plug-play-v2`.
+- V2 baseline commits: `714f532`, `7806288`. V2.1 implementation: `41646cc44258df44089feea428ae2fdd7873b602`. Evidence/docs are in the next local commit. No remote writes.
+- GitHub homepage is configured for [the legacy Vercel prototype](https://geek-godzzz.vercel.app/). The legacy page rendered and a controlled microphone stream succeeded. Safe backend diagnostics returned 404. No audio/provider POST was sent. Assets examined produced no matches for the scoped credential patterns; server-side secrets and synthesis are unverified. The legacy deployment is unsuitable as a V2.1 recruiter demo.
+- Credential owners have not confirmed historical OpenRouter revocation/rotation. Azure historical exposure was not established; cloud configuration and newly authorized credentials are unverified. Live OpenRouter, Azure and external custom LLM are blocked. The custom adapter still passes a real localhost fixture. Genuine optional local-model execution was deferred because no installed runtime was found.
+- Original upstream has no detected license. Contributor consent and redistribution terms remain outstanding. No license was assigned. No OS voice packages or cloud services were installed, changed, or purchased.
+
+## Readiness rubric
+
+| Area | Score | Basis |
 |---|---:|---|
-| AI/ML and LLM | 17/20 | Local inference and three LLM paths; live-cloud performance and broad language evaluation missing. |
-| Functional correctness | 13/15 | Real local pipeline and browser exercised; tone rather than natural offline synthesis. |
-| Reproducibility | 14/15 | Locked CPU setup and installed wheel verified on Windows. Linux/CUDA not exercised. |
-| Resume claim credibility | 13/15 | Claims scoped to evidence; personal role and live vendor operation need independent confirmation. |
-| Architecture and code quality | 9/10 | Shared core and adapter boundaries with guards; no production deployment safety claim. |
-| Documentation | 9/10 | Setup, APIs, provider scope, evidence and attribution notes. |
-| Testing and CI/CD | 4/5 | Local tests, browser, audit and package checks; no remote CI evidence. |
-| Security and privacy | 3/5 | Current controls tested. Historic key rotation and multi-user isolation beyond local sessions outstanding. |
-| GitHub presentation | 3/5 | Local README and actual screenshots. Unchanged public snapshot and unresolved licensing. |
-| **Total** | **85/100** | Publication hard gates override the numerical score. |
+| AI/ML and LLM | 18/20 | Real CPU/CUDA waveform inference and bilingual evaluation. Weak Hindi tiny results, no live provider. |
+| Functional correctness | 14/15 | Real offline voice and browser loop exercised. No compatible Hindi TTS here. |
+| Reproducibility | 15/15 | Locked CPU, fresh wheel, licensed corpus provenance and isolated CUDA commands. |
+| Resume claim credibility | 13/15 | Evidence-bound claims; award and contributor role need independent evidence. |
+| Architecture/code | 9/10 | Reused modular V2 pipeline; cooperative rather than preemptive cancellation. |
+| Documentation | 9/10 | Startup, test evidence, corpus/device methods and release checklist. |
+| Testing/CI | 4/5 | Local tests and builds, no remote CI. |
+| Security/privacy | 3/5 | Current controls and scan pass; historical rotation unresolved. |
+| GitHub presentation | 4/5 | Actual local screenshots and updated README, public legacy deployment unresolved. |
+| **Total** | **89/100** | Publication blockers override score. |
 
-Suggested GitHub description after release approval: “Local voice-agent workbench with Whisper, configurable LLM providers, Azure Speech adapter, FastAPI REST, and a Python CLI.” Possible topics: `voice-agent`, `whisper`, `fastapi`, `speech-to-text`, `azure-speech`, `llm`.
-
-Evidence: [test ledger](TEST_RESULTS.csv), [latency rows](BENCHMARK_RESULTS.csv), [speech evaluation](SPEECH_EVALUATION_RESULTS.csv), [benchmark aggregate](benchmark.json), [local desktop capture](docs/studio-screenshot.png), [mobile viewport capture](docs/studio-mobile.png), [resume entries](FINAL_RESUME_DESCRIPTION.md).
-
-Implementation commit: `714f5322dee8f22c3c7d736bdfa4dc8df2bbcf30`. Documentation and measured evidence are recorded in the following local commit.
+[Release notes and safe later commands](docs/RELEASE_V21.md) · [Provider and live smoke instructions](docs/PROVIDER_GUIDE.md) · [Benchmark method](docs/BENCHMARK_RESULTS.md) · [Test ledger](TEST_RESULTS.csv) · [Resume variants](FINAL_RESUME_DESCRIPTION.md)

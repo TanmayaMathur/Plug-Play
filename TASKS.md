@@ -1,14 +1,12 @@
 # Task status
 
-- [x] Verify and isolate checkout, create local development branch.
-- [x] Remove credential literals and stale generated artifacts from the current tree.
-- [x] Implement and test shared speech SDK, REST, CLI and Studio.
-- [x] Verify CPU Whisper, real FFmpeg, mock full pipeline and provider contracts.
-- [x] Run core tests, browser tests, lock/dependency checks, benchmark and packaging.
-- [x] Record documentation, execution evidence, resume wording and readiness.
-- [ ] Owner-confirm credential rotation/revocation and contributor/license clearance before publication.
-- [ ] Run live OpenRouter and Azure only with newly authorized credentials.
-- [ ] Verify CUDA in an exclusive environment and evaluate validated Hindi and broader English corpora.
-- [ ] Run remote CI only after a separately approved push.
-
-Optional work deferred: streaming/WebSockets, natural offline TTS, RAG, Faster-Whisper and additional providers.
+- [x] Resume the existing feature branch and verify public main/homepage.
+- [x] Implement and independently verify Windows speech WAV, browser playback, progress and cancellation.
+- [x] Run FLEURS English/Hindi subsets and CUDA tiny/base plus CPU fallback.
+- [x] Run regression suite, dependency scan, secret scan, local package build and installed wheel.
+- [x] Prepare legacy deployment assessment, rotation checklist, licensing draft and safe release commands.
+- [ ] Owner confirms historical OpenRouter revocation/rotation and contributor redistribution rights.
+- [ ] Live OpenRouter, Azure and external custom endpoint smoke with newly authorized credentials.
+- [ ] Hindi offline synthesis on a machine with accessible compatible Windows voice.
+- [ ] Explicit publication approval and remote CI evidence after gates.
+- [ ] Optional genuine local LLM or public demo architecture after release gates.
