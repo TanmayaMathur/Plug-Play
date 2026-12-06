@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plug-Play Studio</title><link rel="stylesheet" href="/studio.css"><script defer src="/studio.js"></script></head>
+<body><header><strong>Plug-Play Studio</strong><button id="reset" type="button" disabled>New session</button></header>
+<main>
+<section class="intro"><h1>Voice workbench</h1><p id="mode">Loading provider configuration…</p></section>
+<div class="workspace">
+<aside>
+<section class="panel"><h2>Providers</h2>
+<label>Transcription<select id="stt"></select></label><label>Language<select id="language"><option value="auto">Auto</option><option value="en">English</option><option value="hi">Hindi</option></select></label>
+<label>Language model provider<select id="llm"></select></label><label>Model<select id="model"></select></label>
+<label>Speech output<select id="tts"></select></label><label>Voice<select id="voice"></select></label>
+</section>
+<section class="panel"><h2>Document context</h2><label>PDF, DOCX or TXT<input id="document" type="file" accept=".pdf,.docx,.txt"></label><div class="actions"><button id="upload" disabled>Attach</button><button id="clear" disabled>Remove</button></div><p id="preview">No document attached.</p></section>
+</aside>
+<div class="main-column">
+<section class="panel"><h2>Conversation</h2><div id="history" aria-label="Conversation history"></div>
+<form id="chat"><label for="text">Message</label><textarea id="text" maxlength="1500" rows="3" placeholder="Type a message"></textarea><div class="actions"><button id="send" disabled>Send</button><label class="check"><input id="speak" type="checkbox"> Generate audio</label></div></form>
+</section>
+<section class="panel audio"><h2>Audio input</h2><div class="actions"><button id="record" disabled>Record</button><button id="stop" disabled>Stop</button><output id="elapsed" aria-label="Recording duration">0 s</output></div>
+<label>Audio file<input id="file" type="file" accept="audio/*,video/webm,.ogg,.flac,.m4a,.mp4"></label>
+<div class="actions"><button id="process" disabled>Process audio</button><button id="retry" hidden>Retry last request</button></div>
+<div id="input-audio"></div><div id="output-audio"></div><p id="timings" aria-live="polite"></p></section>
+<p role="status" id="status" aria-live="polite"></p>
+</div></div></main></body></html>

@@ -1,205 +1,44 @@
-# Plug & Play Voice Agent Framework
+# Plug-Play Studio
 
-A modular, scalable framework for building voice-first AI applications with a simple pipeline: **Speech-to-Text → LLM Processing → Text-to-Speech**.
+Local voice-agent workbench. Record or upload audio, transcribe with Whisper, select a language model, and play back a response. The shared Python SDK runs under the CLI and the FastAPI service.
 
-## 🚀 Features
+The August 2025 Tequity Hackathon prototype was a team project. Runner-up and Team Leader are user-supplied achievements. The original team reference is [Rajpatel800/tequity](https://github.com/Rajpatel800/tequity). This branch keeps the original Git history. The December 2026 changes introduce the Studio interface, shared providers, session isolation, tested REST endpoints, and repeatable evaluation.
 
-- **Modular Architecture**: Easy to swap STT, LLM, and TTS components
-- **Real-time Processing**: Low latency conversational experience (<2s)
-- **Pluggable LLM Agents**: Bring your own custom logic
-- **Multiple Domain Examples**: Healthcare, Customer Support, and more
-- **Simple API/SDK**: Easy integration for developers
-- **Security First**: No sensitive data in plaintext logs
+![Local Studio screenshot showing a mock conversation](docs/studio-screenshot.png)
 
-## 🏗️ Architecture
+## Run locally
 
-```
-┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│   Speech    │───▶│     STT     │───▶│     LLM     │
-│   Input     │    │  (Whisper/  │    │  (Custom    │
-│             │    │   Vosk)     │    │   Agent)    │
-└─────────────┘    └─────────────┘    └─────────────┘
-                                              │
-┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│   Speech    │◀───│     TTS     │◀───│   Response  │
-│   Output    │    │ (ElevenLabs/│    │   Text      │
-│             │    │  pyttsx3)   │    │             │
-└─────────────┘    └─────────────┘    └─────────────┘
+Install Git, uv, and FFmpeg. Run from the repository root on Windows.
+
+```powershell
+uv sync --locked --python 3.11
+uv run --no-sync plug-play demo --out .local-demo.wav
+uv run --no-sync plug-play serve --port 8766
 ```
 
-## 📦 Installation
+Open http://127.0.0.1:8766. The default demo uses deterministic mock STT, mock LLM, and an audible tone instead of synthesized speech. Studio labels each selected provider. The UI supports microphone recording, uploads, document previews, text chat, playback and session reset.
 
-```bash
-# Clone the repository
-git clone <repository-url>
-cd tequity
+For real local transcription:
 
-# Install dependencies
-pip install -r requirements.txt
-
-# Set up environment variables
-cp .env.example .env
-# Edit .env with your API keys
+```powershell
+uv sync --locked --python 3.11 --extra whisper
+uv run --no-sync plug-play models-fetch
+uv run --no-sync plug-play transcribe input.wav --language en
+uv run --no-sync plug-play process input.wav --out demo-tone.wav
 ```
 
-## 🎯 Quick Start
+## Architecture and scope
 
-### 1. Basic Usage
+Browser / REST / CLI → shared Studio → FFmpeg → STT → LLM → TTS. Document context and conversation history are bounded per session. Whisper runs locally; OpenRouter and the administrator-configured OpenAI-compatible endpoint are optional LLM paths. Azure Speech provides cloud WAV or MP3 synthesis. The original Flask filename is a thin, localhost-only compatibility module with status endpoints. V2 application functionality uses FastAPI REST. Streaming is outside this release.
 
-```python
-from voice_agent import VoiceAgent
-from agents.basic_agent import BasicAgent
+- [Setup and model acquisition](docs/INSTALLATION.md)
+- [Architecture and SDK](docs/ARCHITECTURE.md)
+- [Provider configuration](docs/PROVIDER_GUIDE.md)
+- [API reference](docs/API_REFERENCE.md)
+- [Security and privacy](docs/SECURITY_AND_PRIVACY.md)
+- [Testing](docs/TESTING.md) and [benchmarks](docs/BENCHMARK_RESULTS.md)
+- [Original vs modernized](docs/ORIGINAL_VS_MODERNIZED.md) and [resume claims](docs/RESUME_CLAIM_VERIFICATION.md)
 
-# Create a voice agent with basic Q&A capabilities
-agent = VoiceAgent(
-    stt_engine="whisper",
-    llm_agent=BasicAgent(),
-    tts_engine="elevenlabs"
-)
+## Publication status
 
-# Start real-time conversation
-agent.start_conversation()
-```
-
-### 2. Custom Agent Integration
-
-```python
-from voice_agent import VoiceAgent
-from agents.base import BaseAgent
-
-class HealthcareAgent(BaseAgent):
-    def process(self, text: str) -> str:
-        # Your custom healthcare logic here
-        return f"Healthcare response to: {text}"
-
-# Use your custom agent
-agent = VoiceAgent(
-    stt_engine="whisper",
-    llm_agent=HealthcareAgent(),
-    tts_engine="elevenlabs"
-)
-```
-
-## 🔧 Configuration
-
-### Environment Variables (.env)
-
-```env
-# OpenAI (for Whisper STT and GPT LLM)
-OPENAI_API_KEY=your_openai_key
-
-# ElevenLabs (for TTS)
-ELEVENLABS_API_KEY=your_elevenlabs_key
-
-# Anthropic (alternative LLM)
-ANTHROPIC_API_KEY=your_anthropic_key
-
-# Vosk (offline STT)
-VOSK_MODEL_PATH=path/to/vosk/model
-```
-
-## 📚 API Documentation
-
-### VoiceAgent Class
-
-```python
-class VoiceAgent:
-    def __init__(
-        self,
-        stt_engine: str = "whisper",
-        llm_agent: BaseAgent = None,
-        tts_engine: str = "elevenlabs",
-        config: dict = None
-    )
-    
-    def start_conversation(self) -> None
-    def process_audio(self, audio_data: bytes) -> bytes
-    def stop_conversation(self) -> None
-```
-
-### BaseAgent Interface
-
-```python
-class BaseAgent(ABC):
-    @abstractmethod
-    def process(self, text: str) -> str:
-        """Process input text and return response"""
-        pass
-    
-    def preprocess(self, text: str) -> str:
-        """Optional preprocessing"""
-        return text
-    
-    def postprocess(self, text: str) -> str:
-        """Optional postprocessing"""
-        return text
-```
-
-## 🎭 Domain Examples
-
-### 1. Healthcare Intake Bot
-
-```python
-from agents.healthcare_agent import HealthcareAgent
-
-agent = VoiceAgent(
-    llm_agent=HealthcareAgent(),
-    config={"domain": "healthcare"}
-)
-```
-
-### 2. Customer Support Agent
-
-```python
-from agents.customer_support_agent import CustomerSupportAgent
-
-agent = VoiceAgent(
-    llm_agent=CustomerSupportAgent(),
-    config={"domain": "customer_support"}
-)
-```
-
-## 🚀 Running the Demo
-
-```bash
-# Start the web interface
-python -m voice_agent.web
-
-# Run with specific agent
-python -m voice_agent.cli --agent healthcare
-
-# Run tests
-pytest tests/
-```
-
-## 📊 Performance Metrics
-
-- **Latency**: <2 seconds for small exchanges
-- **STT Accuracy**: >95% with Whisper
-- **TTS Quality**: Natural-sounding speech
-- **Modularity**: <5 lines to swap components
-
-## 🔒 Security Features
-
-- No sensitive data in logs
-- Secure API key management
-- Audio data encryption in transit
-- Configurable data retention
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Add your custom agent
-4. Submit a pull request
-
-## 📄 License
-
-MIT License - see LICENSE file for details
-
-## 🆘 Support
-
-- Documentation: `/docs`
-- Examples: `/examples`
-- Issues: GitHub Issues
-- Discussions: GitHub Discussions
+The historic public snapshot contains credential-shaped material, including compiled copies. Owners should rotate and revoke those credentials and assess public clones/forks. This branch removes the material from current source while preserving history. The original MIT statement has been withdrawn pending contributor permissions. No new license has been assigned. Keep the V2 work local pending owner approval and rights review.

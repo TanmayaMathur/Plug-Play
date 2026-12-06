@@ -1,434 +1,265 @@
-"""
-Web interface for the Voice Agent Framework.
-"""
+"""Canonical FastAPI transport for Plug-Play Studio."""
 
 import asyncio
-import json
-import base64
-from typing import Dict, Any, Optional
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
-from pydantic import BaseModel
-import uvicorn
+import secrets
+import threading
+import time
+from collections import deque
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Annotated
 
-from .core import VoiceAgent
-from .agents import BasicAgent, HealthcareAgent, CustomerSupportAgent
-from .config import VoiceAgentConfig
-from loguru import logger
+from fastapi import FastAPI, File, Form, Header, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
+from pydantic import ValidationError
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from .config import Settings
+from .core import Chat, Options, Studio
+from .errors import StudioError
 
-# Pydantic models for API requests/responses
-class AgentConfig(BaseModel):
-    stt_engine: str = "whisper"
-    tts_engine: str = "elevenlabs"
-    agent_type: str = "basic"
-    config: Optional[Dict[str, Any]] = None
-
-
-class AudioRequest(BaseModel):
-    audio_data: str  # Base64 encoded audio
-    session_id: Optional[str] = None
-
-
-class HealthResponse(BaseModel):
-    status: str
-    components: Dict[str, str]
-    timestamp: str
-
-
-# FastAPI app
-app = FastAPI(
-    title="Voice Agent Framework",
-    description="A modular voice agent framework with STT → LLM → TTS pipeline",
-    version="1.0.0"
+ASSETS = Path(__file__).parent / "assets"
+CONTENT_POLICY = (
+    b"default-src 'self'; script-src 'self'; style-src 'self'; "
+    b"media-src 'self' blob: data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
 )
 
-# CORS middleware
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
-# Global agent instances
-agents: Dict[str, VoiceAgent] = {}
+def failure(code, message, status):
+    return JSONResponse({"error": {"code": code, "message": message}}, status)
 
 
-def create_agent(agent_type: str, config: Optional[Dict[str, Any]] = None) -> VoiceAgent:
-    """Create a voice agent based on type."""
-    agent_map = {
-        "basic": BasicAgent,
-        "healthcare": HealthcareAgent,
-        "customer_support": CustomerSupportAgent
-    }
-    
-    if agent_type not in agent_map:
-        raise ValueError(f"Unknown agent type: {agent_type}")
-    
-    agent_class = agent_map[agent_type]
-    agent_instance = agent_class(config or {})
-    
-    return VoiceAgent(
-        stt_engine="whisper",
-        llm_agent=agent_instance,
-        tts_engine="elevenlabs",
-        config=config
+class Boundary:
+    def __init__(self, app, maximum, requests_per_minute, uploads):
+        self.app, self.maximum, self.limit = app, maximum, requests_per_minute
+        self.lock = threading.Lock()
+        self.uploads = threading.BoundedSemaphore(uploads)
+        self.minute = deque()
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        headers = dict(scope["headers"])
+        identifier = secrets.token_hex(8)
+        origin = headers.get(b"origin")
+        expected = scope["scheme"].encode() + b"://" + headers.get(b"host", b"")
+        method = scope["method"]
+        started = False
+
+        async def with_headers(message):
+            nonlocal started
+            if message["type"] == "http.response.start":
+                started = True
+                message["headers"] += [
+                    (b"x-request-id", identifier.encode()),
+                    (b"cache-control", b"no-store"),
+                    (b"x-content-type-options", b"nosniff"),
+                    (b"referrer-policy", b"no-referrer"),
+                    (b"content-security-policy", CONTENT_POLICY),
+                ]
+            await send(message)
+
+        async def dispatch(source):
+            try:
+                await self.app(scope, source, with_headers)
+            except Exception:  # noqa: BLE001 - transport boundary redacts unexpected failures.
+                if started:
+                    raise RuntimeError("Streaming response interrupted.") from None
+                await failure("internal", "Processing failed. Check local configuration.", 500)(
+                    scope, source, with_headers
+                )
+
+        if origin and origin != expected:
+            return await failure("origin", "Cross-origin requests are disabled.", 403)(
+                scope, receive, with_headers
+            )
+        if scope["path"].startswith("/v1/"):
+            now = time.monotonic()
+            with self.lock:
+                while self.minute and now - self.minute[0] >= 60:
+                    self.minute.popleft()
+                limited = len(self.minute) >= self.limit
+                if not limited:
+                    self.minute.append(now)
+            if limited:
+                return await failure("rate_limit", "Request rate exceeded.", 429)(
+                    scope, receive, with_headers
+                )
+
+        if method not in ("POST", "PUT", "PATCH"):
+            return await dispatch(receive)
+
+        if not self.uploads.acquire(blocking=False):
+            return await failure("busy", "Too many concurrent requests.", 429)(
+                scope, receive, with_headers
+            )
+        try:
+            body = bytearray()
+            deadline = time.monotonic() + 15
+            while True:
+                remaining = max(0.0, deadline - time.monotonic())
+                try:
+                    part = await asyncio.wait_for(receive(), timeout=remaining)
+                except TimeoutError:
+                    return await failure("upload_timeout", "Request upload timed out.", 408)(
+                        scope, receive, with_headers
+                    )
+                if part["type"] == "http.disconnect":
+                    return
+                body.extend(part.get("body", b""))
+                if len(body) > self.maximum:
+                    return await failure("upload_limit", "Request body is too large.", 413)(
+                        scope, receive, with_headers
+                    )
+                if not part.get("more_body"):
+                    break
+
+            async def buffered():
+                return {"type": "http.request", "body": bytes(body), "more_body": False}
+
+            await dispatch(buffered)
+        finally:
+            self.uploads.release()
+
+
+def create_app(settings=None, studio=None):
+    settings = settings or Settings.from_env()
+    service = studio or Studio(settings)
+
+    @asynccontextmanager
+    async def lifespan(_app):
+        yield
+        service.close()
+
+    app = FastAPI(
+        title="Plug-Play Studio",
+        version="2.0.0",
+        debug=False,
+        lifespan=lifespan,
+        docs_url=None,
+        redoc_url=None,
     )
+    app.add_middleware(
+        Boundary,
+        maximum=settings.max_upload_bytes + 64_000,
+        requests_per_minute=settings.rate_per_minute,
+        uploads=settings.max_workers + 2,
+    )
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
 
+    @app.exception_handler(StudioError)
+    async def known(_request: Request, exc: StudioError):
+        return failure(exc.code, str(exc), exc.status)
 
-@app.get("/", response_class=HTMLResponse)
-async def get_index():
-    """Serve the main HTML interface."""
-    return """
-    <!DOCTYPE html>
-    <html>
-    <head>
-        <title>Voice Agent Framework</title>
-        <style>
-            body { font-family: Arial, sans-serif; margin: 40px; }
-            .container { max-width: 800px; margin: 0 auto; }
-            .status { padding: 10px; margin: 10px 0; border-radius: 5px; }
-            .status.connected { background-color: #d4edda; color: #155724; }
-            .status.disconnected { background-color: #f8d7da; color: #721c24; }
-            .controls { margin: 20px 0; }
-            button { padding: 10px 20px; margin: 5px; border: none; border-radius: 5px; cursor: pointer; }
-            button.primary { background-color: #007bff; color: white; }
-            button.danger { background-color: #dc3545; color: white; }
-            button.success { background-color: #28a745; color: white; }
-            .log { background-color: #f8f9fa; padding: 10px; border-radius: 5px; height: 300px; overflow-y: auto; }
-            .agent-selector { margin: 20px 0; }
-            select { padding: 8px; margin: 5px; }
-        </style>
-    </head>
-    <body>
-        <div class="container">
-            <h1>🎤 Voice Agent Framework</h1>
-            
-            <div class="agent-selector">
-                <label for="agent-type">Agent Type:</label>
-                <select id="agent-type">
-                    <option value="basic">Basic Q&A</option>
-                    <option value="healthcare">Healthcare</option>
-                    <option value="customer_support">Customer Support</option>
-                </select>
-                <button onclick="initializeAgent()" class="primary">Initialize Agent</button>
-            </div>
-            
-            <div id="status" class="status disconnected">
-                Disconnected
-            </div>
-            
-            <div class="controls">
-                <button onclick="connect()" class="primary">Connect</button>
-                <button onclick="disconnect()" class="danger">Disconnect</button>
-                <button onclick="startConversation()" class="success">Start Conversation</button>
-                <button onclick="stopConversation()" class="danger">Stop Conversation</button>
-                <button onclick="clearLog()" class="primary">Clear Log</button>
-            </div>
-            
-            <div>
-                <h3>Conversation Log</h3>
-                <div id="log" class="log"></div>
-            </div>
-            
-            <div>
-                <h3>Performance Stats</h3>
-                <div id="stats"></div>
-            </div>
-        </div>
-        
-        <script>
-            let ws = null;
-            let isRecording = false;
-            let mediaRecorder = null;
-            let audioChunks = [];
-            
-            function log(message) {
-                const logDiv = document.getElementById('log');
-                const timestamp = new Date().toLocaleTimeString();
-                logDiv.innerHTML += `[${timestamp}] ${message}<br>`;
-                logDiv.scrollTop = logDiv.scrollHeight;
-            }
-            
-            function updateStatus(connected) {
-                const statusDiv = document.getElementById('status');
-                if (connected) {
-                    statusDiv.className = 'status connected';
-                    statusDiv.textContent = 'Connected';
-                } else {
-                    statusDiv.className = 'status disconnected';
-                    statusDiv.textContent = 'Disconnected';
-                }
-            }
-            
-            async function initializeAgent() {
-                const agentType = document.getElementById('agent-type').value;
-                try {
-                    const response = await fetch('/api/agent/initialize', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ agent_type: agentType })
-                    });
-                    
-                    if (response.ok) {
-                        const result = await response.json();
-                        log(`Agent initialized: ${agentType}`);
-                    } else {
-                        log(`Failed to initialize agent: ${response.statusText}`);
-                    }
-                } catch (error) {
-                    log(`Error initializing agent: ${error}`);
-                }
-            }
-            
-            function connect() {
-                if (ws) {
-                    ws.close();
-                }
-                
-                ws = new WebSocket('ws://localhost:8000/ws');
-                
-                ws.onopen = function() {
-                    updateStatus(true);
-                    log('WebSocket connected');
-                };
-                
-                ws.onmessage = function(event) {
-                    const data = JSON.parse(event.data);
-                    log(`Response: ${data.response}`);
-                    playAudio(data.audio_data);
-                };
-                
-                ws.onclose = function() {
-                    updateStatus(false);
-                    log('WebSocket disconnected');
-                };
-                
-                ws.onerror = function(error) {
-                    log(`WebSocket error: ${error}`);
-                };
-            }
-            
-            function disconnect() {
-                if (ws) {
-                    ws.close();
-                    ws = null;
-                }
-            }
-            
-            async function startConversation() {
-                if (!ws || ws.readyState !== WebSocket.OPEN) {
-                    log('WebSocket not connected');
-                    return;
-                }
-                
-                try {
-                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                    mediaRecorder = new MediaRecorder(stream);
-                    
-                    mediaRecorder.ondataavailable = function(event) {
-                        audioChunks.push(event.data);
-                    };
-                    
-                    mediaRecorder.onstop = function() {
-                        const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
-                        const reader = new FileReader();
-                        
-                        reader.onload = function() {
-                            const audioData = reader.result.split(',')[1]; // Remove data URL prefix
-                            ws.send(JSON.stringify({
-                                type: 'audio',
-                                data: audioData
-                            }));
-                        };
-                        
-                        reader.readAsDataURL(audioBlob);
-                        audioChunks = [];
-                    };
-                    
-                    mediaRecorder.start();
-                    isRecording = true;
-                    log('Started recording');
-                    
-                } catch (error) {
-                    log(`Error starting recording: ${error}`);
-                }
-            }
-            
-            function stopConversation() {
-                if (mediaRecorder && isRecording) {
-                    mediaRecorder.stop();
-                    isRecording = false;
-                    log('Stopped recording');
-                }
-            }
-            
-            function playAudio(audioData) {
-                const audio = new Audio('data:audio/mp3;base64,' + audioData);
-                audio.play();
-            }
-            
-            function clearLog() {
-                document.getElementById('log').innerHTML = '';
-            }
-            
-            async function updateStats() {
-                try {
-                    const response = await fetch('/api/stats');
-                    if (response.ok) {
-                        const stats = await response.json();
-                        document.getElementById('stats').innerHTML = `
-                            <p>Exchanges: ${stats.total_exchanges}</p>
-                            <p>Avg Latency: ${stats.average_latency.toFixed(2)}s</p>
-                            <p>Duration: ${stats.conversation_duration.toFixed(2)}s</p>
-                        `;
-                    }
-                } catch (error) {
-                    console.error('Error updating stats:', error);
-                }
-            }
-            
-            // Update stats every 5 seconds
-            setInterval(updateStats, 5000);
-        </script>
-    </body>
-    </html>
-    """
+    @app.exception_handler(RequestValidationError)
+    async def invalid(_request: Request, _exc: RequestValidationError):
+        return failure("validation", "Request fields are invalid.", 422)
 
+    def token(auth: str | None):
+        if not auth or not auth.startswith("Bearer ") or len(auth) != 50:
+            raise StudioError(401, "authorization", "A session bearer token is required.")
+        return auth[7:]
 
-@app.websocket("/ws")
-async def websocket_endpoint(websocket: WebSocket):
-    """WebSocket endpoint for real-time voice interaction."""
-    await websocket.accept()
-    logger.info("WebSocket connection established")
-    
-    try:
-        while True:
-            # Receive message
-            data = await websocket.receive_text()
-            message = json.loads(data)
-            
-            if message["type"] == "audio":
-                # Decode base64 audio
-                audio_data = base64.b64decode(message["data"])
-                
-                # Process through voice agent
-                if "default" in agents:
-                    agent = agents["default"]
-                    response_audio = agent.process_audio(audio_data)
-                    
-                    # Send response
-                    response_data = base64.b64encode(response_audio).decode()
-                    await websocket.send_text(json.dumps({
-                        "type": "response",
-                        "audio_data": response_data,
-                        "response": "Audio processed successfully"
-                    }))
-                else:
-                    await websocket.send_text(json.dumps({
-                        "type": "error",
-                        "message": "No agent initialized"
-                    }))
-                    
-    except WebSocketDisconnect:
-        logger.info("WebSocket connection closed")
-    except Exception as e:
-        logger.error(f"WebSocket error: {e}")
+    def parse_options(value: str):
+        try:
+            return Options.model_validate_json(value)
+        except ValidationError as exc:
+            raise StudioError(422, "validation", "Provider options are invalid.") from exc
 
+    def upload_data(file: UploadFile):
+        try:
+            return file.file.read(settings.max_upload_bytes + 1)
+        finally:
+            file.file.close()
 
-@app.post("/api/agent/initialize")
-async def initialize_agent(config: AgentConfig):
-    """Initialize a voice agent."""
-    try:
-        agent = create_agent(config.agent_type, config.config)
-        agents["default"] = agent
-        return {"status": "success", "message": f"Agent {config.agent_type} initialized"}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    @app.get("/", include_in_schema=False)
+    def index():
+        return FileResponse(ASSETS / "index.html", media_type="text/html")
 
+    @app.get("/studio.js", include_in_schema=False)
+    def js():
+        return FileResponse(ASSETS / "studio.js", media_type="text/javascript")
 
-@app.get("/api/health")
-async def health_check() -> HealthResponse:
-    """Health check endpoint."""
-    if "default" not in agents:
-        return HealthResponse(
-            status="unhealthy",
-            components={"agent": "not_initialized"},
-            timestamp=""
-        )
-    
-    health = agents["default"].health_check()
-    return HealthResponse(**health)
+    @app.get("/studio.css", include_in_schema=False)
+    def css():
+        return FileResponse(ASSETS / "studio.css", media_type="text/css")
 
+    @app.get("/health")
+    def health():
+        return {"status": "ok"}
 
-@app.get("/api/stats")
-async def get_stats():
-    """Get performance statistics."""
-    if "default" not in agents:
-        return {"error": "No agent initialized"}
-    
-    return agents["default"].get_performance_stats()
+    @app.get("/ready")
+    def ready():
+        return {"status": "ready", "mode": "local"}
 
+    @app.get("/v1/providers")
+    def providers():
+        return {**service.providers.capabilities(), "max_audio_seconds": settings.max_audio_seconds}
 
-@app.post("/api/audio")
-async def process_audio(request: AudioRequest):
-    """Process audio data via REST API."""
-    if "default" not in agents:
-        raise HTTPException(status_code=400, detail="No agent initialized")
-    
-    try:
-        # Decode base64 audio
-        audio_data = base64.b64decode(request.audio_data)
-        
-        # Process through agent
-        agent = agents["default"]
-        response_audio = agent.process_audio(audio_data)
-        
-        # Encode response
-        response_data = base64.b64encode(response_audio).decode()
-        
-        return {
-            "status": "success",
-            "audio_data": response_data,
-            "session_id": request.session_id
-        }
-        
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    @app.get("/v1/models")
+    def models():
+        return service.providers.models
 
+    @app.post("/v1/sessions", status_code=201)
+    def create_session():
+        return {"token": service.sessions.create()}
 
-@app.post("/api/conversation/start")
-async def start_conversation():
-    """Start a new conversation."""
-    if "default" not in agents:
-        raise HTTPException(status_code=400, detail="No agent initialized")
-    
-    agents["default"].start_conversation()
-    return {"status": "success", "message": "Conversation started"}
+    @app.delete("/v1/sessions")
+    def remove_session(authorization: str | None = Header(None)):
+        with service.sessions.use(token(authorization), delete=True):
+            return {"deleted": True}
 
+    @app.get("/v1/session")
+    def history(authorization: str | None = Header(None)):
+        return service.snapshot(token(authorization))
 
-@app.post("/api/conversation/stop")
-async def stop_conversation():
-    """Stop the current conversation."""
-    if "default" not in agents:
-        raise HTTPException(status_code=400, detail="No agent initialized")
-    
-    agents["default"].stop_conversation()
-    return {"status": "success", "message": "Conversation stopped"}
+    @app.post("/v1/chat")
+    def chat(data: Chat, authorization: str | None = Header(None)):
+        opts = Options.model_validate(data.model_dump(exclude={"text", "speak"}))
+        return service.process(token(authorization), opts, text=data.text, speak=data.speak)
 
+    @app.post("/v1/synthesize")
+    def synthesize(data: Chat, authorization: str | None = Header(None)):
+        with service.sessions.use(token(authorization)):
+            return service.synthesize(
+                data.text, Options.model_validate(data.model_dump(exclude={"text", "speak"}))
+            )
 
-@app.post("/api/conversation/reset")
-async def reset_conversation():
-    """Reset the conversation state."""
-    if "default" not in agents:
-        raise HTTPException(status_code=400, detail="No agent initialized")
-    
-    agents["default"].reset_conversation()
-    return {"status": "success", "message": "Conversation reset"}
+    @app.post("/v1/transcribe")
+    def transcribe(
+        file: Annotated[UploadFile, File()],
+        options: str = Form("{}"),
+        authorization: str | None = Header(None),
+    ):
+        with service.sessions.use(token(authorization)):
+            return service.transcribe(upload_data(file), parse_options(options))
 
+    @app.post("/v1/voice/process")
+    def voice(
+        file: Annotated[UploadFile, File()],
+        options: str = Form("{}"),
+        authorization: str | None = Header(None),
+    ):
+        return service.process(token(authorization), parse_options(options), audio=upload_data(file))
 
-if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    @app.post("/v1/context/upload")
+    def upload(file: Annotated[UploadFile, File()], authorization: str | None = Header(None)):
+        return service.attach(token(authorization), upload_data(file), file.filename or "")
+
+    @app.get("/v1/context")
+    def context(authorization: str | None = Header(None)):
+        state = service.snapshot(token(authorization))
+        return {k: v for k, v in state.items() if k != "history"}
+
+    @app.delete("/v1/context")
+    def clear(authorization: str | None = Header(None)):
+        service.clear_context(token(authorization))
+        return {"deleted": True}
+
+    @app.get("/v1/metrics")
+    def metrics(authorization: str | None = Header(None)):
+        with service.sessions.use(token(authorization)):
+            return service.metrics()
+
+    return app
