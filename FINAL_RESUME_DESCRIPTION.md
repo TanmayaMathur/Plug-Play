@@ -6,9 +6,9 @@ August 2025 Tequity Hackathon team prototype. December 2026 AI-assisted moderniz
 
 | Role | Bullet 1 | Bullet 2 |
 |---|---|---|
-| AI/ML Engineer | Modernized a Python speech pipeline with FFmpeg preprocessing and cached Whisper inference, verifying CPU fallback and FP32/FP16 on an RTX 4050. | Evaluated Whisper tiny on 25 English and 25 Hindi FLEURS utterances and measured corpus WER/CER, real-time factor and peak CUDA memory. |
+| AI/ML Engineer | Modernized a Python speech pipeline with FFmpeg preprocessing and cached Whisper inference, verifying CPU fallback and FP32/FP16 on an RTX 4050 with 12 warm benchmark trials per configuration. | Evaluated Whisper tiny on 25 English and 25 Hindi FLEURS utterances and measured corpus WER/CER, real-time factor and peak CUDA memory. |
 | Generative AI Engineer | Modernized a modular voice-agent pipeline with local Whisper, Windows offline speech and session-scoped dialogue with PDF, DOCX and TXT context. | Tested OpenRouter, custom OpenAI-compatible and Azure Speech adapters using controlled HTTP fixtures. |
-| AI Quality Engineer | Verified the local voice workflow with 41 passing pytest tests and 12 Chromium checks, reaching 87% overall and 95% pipeline coverage. | Measured English and Hindi transcription errors and latency on FLEURS, including controlled noise, speed and invalid-input cases. |
+| AI Quality Engineer | Verified the local voice workflow with 44 passing pytest tests and 12 Chromium checks, reaching 87% overall and 95% pipeline coverage. | Measured English and Hindi transcription errors and latency on FLEURS, including calibrated noise, speed and invalid-input cases. |
 | Software Development Engineer | Unified the voice workflow across FastAPI REST, a Python SDK, CLI and responsive Studio, with actual local Whisper and Windows speech playback. | Added expiring sessions, bounded uploads, progress and cancellation, and verified the locked installation and packaged wheel. |
 
 Verified stack includes Python, FastAPI, Whisper, PyTorch/CUDA, FFmpeg, Windows System.Speech, HTTPX, pytest, Chromium, HTML, CSS, and JavaScript. Use one role's two bullets. The legacy Vercel link is unsuitable for showing V2.1.

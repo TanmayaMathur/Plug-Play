@@ -13,4 +13,6 @@
 
 Prefer “Modernized a modular voice-agent prototype with local Whisper transcription, configurable LLM routing and a tested Azure Speech adapter.” Avoid implying paid live verification, custom training or universal speed. See the final resume variants for role-specific phrasing.
 
-V2.1 adds a verified Windows System.Speech path for English. Hindi offline speech was unavailable. The 2.43× device comparison applies to Whisper tiny FP32 on the same 11-second fixture, with two warm repetitions per device. Cite the branch's local status where relevant. See [role-specific resume entries](../FINAL_RESUME_DESCRIPTION.md).
+V2.1 adds a verified Windows System.Speech path for English. Hindi offline speech was unavailable. The initial 2.43× device result used two warm runs per device on the same 11-second fixture. Use the final extended result and its sample count when citing performance. Cite the branch's local status where relevant. See [role-specific resume entries](../FINAL_RESUME_DESCRIPTION.md).
+
+Final defect closure expanded the device timing evidence to 12 warm repetitions per measured configuration. It checked original and calibrated noise conditions and used the same 25 Hindi utterances to retest a larger multilingual checkpoint. The default English path retained its original checkpoint and decoding policy. See the [final engineering report](../FINAL_ENGINEERING_REPORT.md) for the measured error rates and remaining speech limitations.

@@ -36,3 +36,31 @@ For an authorized Hindi check, run with a Hindi WAV and `--language hi` before c
 ## Optional genuine local LLM
 
 No compatible runtime was installed during verification, and the loopback HTTP fixture used deterministic replies. For a later CPU-first trial, install Ollama with permission and assess free RAM and disk before pulling `qwen2.5:1.5b` (Apache 2.0). D: had about 57 GiB free and Windows reported about 5.9 GiB currently free during assessment. Preserve the other GPU workload by configuring CPU-only inference, for example build a local Ollama model from a Modelfile containing `FROM qwen2.5:1.5b` and `PARAMETER num_gpu 0`, and verify with `ollama ps` before processing audio. Bind Ollama to localhost and configure Studio with `CUSTOM_LLM_BASE_URL=http://localhost:11434/v1`, `CUSTOM_LLM_ALLOWED_HOST=localhost`, `CUSTOM_LLM_ALLOW_LOOPBACK=true` and `CUSTOM_LLM_MODEL` set to the local tag. Use Whisper, custom and offline in Studio. [Model and license](https://ollama.com/library/qwen2.5:1.5b) · [OpenAI compatibility](https://docs.ollama.com/api/openai-compatibility)
+
+## Independent provider checks
+
+Use PowerShell 7 after the owners authorize real requests and any resulting cost. Run only the provider you have permission to test. Ordinary Studio settings accept the same variable names without the `PLUG_PLAY_TEST_` prefix. Keep values in the process environment, and clear credentials before closing the shell.
+
+```powershell
+Set-Location 'D:\ResumeProjects\Plug-Play'
+$env:PLUG_PLAY_TEST_OPENROUTER_MODELS = Read-Host 'Approved OpenRouter model ID'
+$env:PLUG_PLAY_TEST_OPENROUTER_API_KEY = Read-Host 'New OpenRouter key' -MaskInput
+try {
+    .\.venv\Scripts\python.exe scripts/live-smoke.py .local/jfk.wav --tts tone --authorize-live-charges
+} finally {
+    Remove-Item Env:PLUG_PLAY_TEST_OPENROUTER_API_KEY,Env:PLUG_PLAY_TEST_OPENROUTER_MODELS
+}
+```
+
+```powershell
+Set-Location 'D:\ResumeProjects\Plug-Play'
+$env:PLUG_PLAY_TEST_AZURE_SPEECH_REGION = Read-Host 'Authorized Azure Speech region'
+$env:PLUG_PLAY_TEST_AZURE_SPEECH_KEY = Read-Host 'New Azure Speech key' -MaskInput
+try {
+    .\.venv\Scripts\python.exe scripts/live-smoke.py .local/jfk.wav --llm mock --authorize-live-charges
+} finally {
+    Remove-Item Env:PLUG_PLAY_TEST_AZURE_SPEECH_KEY,Env:PLUG_PLAY_TEST_AZURE_SPEECH_REGION
+}
+```
+
+Both live checks remain blocked pending fresh authorization. The OpenRouter-only check uses the local tone fixture for its audio leg. The Azure-only check uses deterministic mock text and verifies the Azure WAV. [OpenRouter authentication](https://openrouter.ai/docs/api/reference/authentication) · [Azure Speech REST TTS](https://learn.microsoft.com/azure/ai-services/speech-service/rest-text-to-speech)

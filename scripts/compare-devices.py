@@ -3,6 +3,7 @@
 import argparse
 import gc
 import json
+import math
 import os
 import re
 import statistics
@@ -41,7 +42,10 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("audio", type=Path)
     parser.add_argument("--output", type=Path, default=Path("V21_DEVICE_RESULTS.csv"))
-    parser.add_argument("--case", choices=["cpu", "auto", "cuda-fp32", "cuda-fp16", "cuda-base"])
+    parser.add_argument(
+        "--case", choices=["cpu", "auto", "cuda-fp32", "cuda-fp16", "cuda-base", "cuda-small"]
+    )
+    parser.add_argument("--warm-runs", type=int, choices=range(1, 101), default=10, metavar="N")
     parser.add_argument("--voice-chain", type=Path)
     args = parser.parse_args()
     data = args.audio.read_bytes()
@@ -60,6 +64,7 @@ def main():
         "cuda-fp32": ("cuda", "tiny", "fp32"),
         "cuda-fp16": ("cuda", "tiny", "fp16"),
         "cuda-base": ("cuda", "base", "fp16"),
+        "cuda-small": ("cuda", "small", "fp16"),
     }
     if args.case:
         cases = [selections[args.case]]
@@ -83,7 +88,7 @@ def main():
                 if "whisper" not in studio.providers.stt:
                     raise StudioError(503, "model_missing", "Acquire the requested model.")
                 outputs = []
-                for _ in range(3):
+                for _ in range(1 + args.warm_runs):
                     if device == "cuda":
                         torch.cuda.synchronize()
                     start = time.perf_counter()
@@ -161,18 +166,27 @@ def main():
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
     csv_rows(args.output, rows)
-    medians = {}
+    warm = {}
     for row in rows:
         if row.get("phase") == "warm":
             key = f"{row['requested']}/{row['model']}/{row['precision']}"
-            medians.setdefault(key, []).append(row["stt_ms"])
+            warm.setdefault(key, []).append(row["stt_ms"])
     print(
         json.dumps(
             {
                 "torch": torch.__version__,
                 "cuda_available": torch.cuda.is_available(),
                 "rows": len(rows),
-                "warm_median_stt_ms": {k: statistics.median(v) for k, v in medians.items()},
+                "warm_stt_ms": {
+                    key: {
+                        "n": len(values),
+                        "median": statistics.median(values),
+                        "p95_nearest_rank": sorted(values)[math.ceil(0.95 * len(values)) - 1],
+                        "min": min(values),
+                        "max": max(values),
+                    }
+                    for key, values in warm.items()
+                },
             },
             indent=2,
         )

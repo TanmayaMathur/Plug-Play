@@ -16,7 +16,7 @@ Observed result tables and first-versus-warm summaries are in [the engineering r
 
 ## V2.1 reproduction
 
-For each cold comparison, launch the script in a fresh process. The first Whisper call uses a downloaded checkpoint, then two warm calls reuse it. The script synchronizes CUDA and reports peak allocated and reserved GPU memory. Use the same 11-second JFK WAV on CPU and GPU, copying outputs to new paths when benchmarking a specific case. It defers CUDA if the preflight detects competing activity.
+For each cold comparison, launch the script in a fresh process. The first Whisper call uses a downloaded checkpoint, then the controlled number of warm calls reuse it. The initial V2.1 comparison used two warm calls per configuration. The script synchronizes CUDA and reports peak allocated and reserved GPU memory. Use the same 11-second JFK WAV on CPU and GPU, copying outputs to new paths when benchmarking a specific case. It defers CUDA if the preflight detects competing activity.
 
 ```powershell
 .\.venv\Scripts\python.exe scripts/compare-devices.py .local/jfk.wav --case auto --output .local/cpu-auto.csv
@@ -40,3 +40,30 @@ Remove-Item Env:PYTHONPATH
 ```
 
 The sample contains 25 distinct normalized clean references per language, five noisy derivatives and five faster derivatives per language, two silence cases and two invalid cases. Normalization uses NFC, Unicode case folding, punctuation-to-space and whitespace collapse while retaining Devanagari combining marks. Corpus WER/CER divides total edit operations by total reference units for each language and condition. Missing transcripts count as deletions; invalid and silent negative probes are reported separately. Derived normalized transcripts and metrics in the raw CSV are attributed to Google FLEURS, with transformed clips and predictions generated locally. [Raw speech measurements](../SPEECH_EVALUATION_RESULTS.csv) · [Raw timing measurements](../BENCHMARK_RESULTS.csv) · [Aggregate results](../benchmark.json)
+
+## Final defect-closure method
+
+Use `--warm-runs 12` for the final device comparison and run each case in a fresh process. Warm p95 uses nearest rank, so at 12 runs it equals the maximum. Tiny comparisons use identical JFK audio, Whisper checkpoint and greedy English decoding. GPU Small FP16 refers to the same English timing fixture. The Hindi accuracy run selects a Hindi-only three-beam decode with Small.
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path .local/cuda-overlay).Path
+foreach ($caseName in @('cpu','cuda-fp32','cuda-fp16','cuda-base','cuda-small')) {
+    .\.venv\Scripts\python.exe scripts/compare-devices.py .local/jfk.wav --case $caseName --warm-runs 12 --output ".local/closure-$caseName.csv"
+}
+Remove-Item Env:PYTHONPATH
+```
+
+For the Hindi rerun, set `WHISPER_MODEL=small`, `WHISPER_DEVICE=cuda` and `WHISPER_PRECISION=fp16` in PowerShell, use the CUDA and PyArrow overlays together via `PYTHONPATH`, and pass `--language hi` to the corpus evaluator. This keeps the same utterance IDs and unchanged references. Use the regular locked CPU environment with `WHISPER_MODEL=tiny`, `WHISPER_DEVICE=cpu` and `WHISPER_PRECISION=fp32` to reproduce the baseline.
+
+```powershell
+$env:PYTHONPATH = @((Resolve-Path .local/cuda-overlay).Path,(Resolve-Path .local/corpus-deps).Path) -join ';'
+$env:WHISPER_MODEL = 'small'
+$env:WHISPER_DEVICE = 'cuda'
+$env:WHISPER_PRECISION = 'fp16'
+.\.venv\Scripts\python.exe scripts/evaluate-corpus.py .local/fleurs --count 25 --language hi --output .local/closure-small-hi.csv
+Remove-Item Env:PYTHONPATH,Env:WHISPER_MODEL,Env:WHISPER_DEVICE,Env:WHISPER_PRECISION
+```
+
+The previous fixed-amplitude noise fixture is retained byte-for-byte. The calibrated comparison uses the same seeded noise vector at +10 dB relative to each clip's full-window RMS, and records the achieved SNR after clipping. This is an added evaluation condition. Runtime silence and no-speech thresholds were preserved. Exact-silence and malformed-audio probes passed.
+
+The final extended comparison measured Tiny FP32 at **921.6 ms CPU** and **337.0 ms CUDA** warm median, or **2.73×** on that fixture. The full table includes Tiny FP16, Base FP16 and Small FP16. [Engineering report](../FINAL_ENGINEERING_REPORT.md#extended-cpu-and-cuda-comparison)

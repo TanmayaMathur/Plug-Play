@@ -23,7 +23,7 @@ uv run --no-sync plug-play providers
 uv run --no-sync plug-play demo --audio .local/jfk.wav --language en --out .local/spoken.wav
 ```
 
-Windows English David and Zira were verified. Hindi transcription produces output but showed poor tiny-model accuracy on the recorded subset. Hindi synthesis needs an installed compatible Hindi Windows voice; none was detected here. Reset history and uploaded context using the session controls. Cancel stops a turn at the next stage boundary.
+Windows English David and Zira were verified. On the same 25 Hindi FLEURS clips, optional CUDA Small with three-beam Hindi decoding improved WER from 146.9% to 58.8% and CER from 120.0% to 29.1%. Hindi errors remain substantial. The default English path still uses Tiny. Hindi synthesis needs an installed compatible Hindi Windows voice; none was detected here. Reset history and uploaded context using the session controls. Cancel stops a turn at the next stage boundary.
 
 ## Architecture
 
@@ -35,13 +35,13 @@ Browser, REST and CLI → shared Studio SDK → FFmpeg → STT → LLM → TTS. 
 | LLM | Mock, OpenRouter, explicitly approved OpenAI-compatible endpoint |
 | TTS | Windows Speech WAV, Azure Speech adapter, simulated tone |
 
-The regular lock installs CPU Torch. CUDA was verified on RTX 4050 using an isolated overlay. OpenRouter and Azure are fixture-verified only. [Architecture and SDK](docs/ARCHITECTURE.md) · [Install and device setup](docs/INSTALLATION.md) · [Provider configuration](docs/PROVIDER_GUIDE.md) · [REST API](docs/API_REFERENCE.md)
+The regular lock installs CPU Torch. The RTX 4050 overlay ran Whisper Tiny, Base and Small. On the same 11-second English clip, Tiny FP32 median STT was 922 ms on CPU and 337 ms on CUDA over 12 warm runs each. OpenRouter and Azure are fixture-verified only. [Architecture and SDK](docs/ARCHITECTURE.md) · [Install and device setup](docs/INSTALLATION.md) · [Provider configuration](docs/PROVIDER_GUIDE.md) · [REST API](docs/API_REFERENCE.md)
 
 ## Evidence and release status
 
-**41 pytest cases and 12 Chromium checks passed locally.** Coverage measured 87% overall and 95% for the core pipeline. Real browser audio passed with local Whisper and Windows Speech. The locked install and fresh wheel passed. See [testing](docs/TESTING.md) and the [benchmark report](docs/BENCHMARK_RESULTS.md) for CPU/GPU timings and the 25-English / 25-Hindi evaluation.
+**44 pytest cases and 12 Chromium checks passed locally.** Coverage measured 87% overall and 95% for the core pipeline. Real browser audio passed with local Whisper and Windows Speech. The locked install and fresh wheel passed. See [testing](docs/TESTING.md) and the [benchmark report](docs/BENCHMARK_RESULTS.md) for CPU/GPU timings and the 25-English / 25-Hindi evaluation.
 
-The current scan found no credential-pattern matches. Historical exposed credential material remains reachable and owners must confirm revocation/rotation. Original redistribution authorization, including any proposed license, is pending. V2.1 is suitable for a scoped local demo. Public release and deployment are on hold. [Security and credential checklist](docs/SECURITY_AND_PRIVACY.md) · [Release preparation](docs/RELEASE_V21.md) · [Final engineering report](FINAL_ENGINEERING_REPORT.md)
+The current scan found no credential-pattern matches. Historical OpenRouter and Azure Speech keys remain in Git history. Owners must confirm OpenRouter revocation and Azure key regeneration. Original redistribution authorization, including any proposed license, is pending. V2.1 is suitable for a scoped local demo. Public release and deployment are on hold. [Security and credential checklist](docs/SECURITY_AND_PRIVACY.md) · [Release preparation](docs/RELEASE_V21.md) · [Final engineering report](FINAL_ENGINEERING_REPORT.md)
 
 ## Two-to-three-minute recruiter walkthrough
 

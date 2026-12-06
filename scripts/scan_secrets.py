@@ -9,6 +9,10 @@ PATTERNS = (
     re.compile(rb"sk-(?:or-v1-|proj-)?[A-Za-z0-9_-]{24,}"),
     re.compile(rb"(?:gh[pousr]_[A-Za-z0-9]{30,}|AKIA[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{35})"),
     re.compile(rb"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
+    # Azure Cognitive Services legacy common annotated key, including Speech.
+    re.compile(
+        rb"(?<![A-Za-z0-9])[A-Za-z0-9]{52}JQQJ99[A-Za-z0-9][A-L][A-Za-z0-9]{16}ACOG[A-Za-z0-9]{4}(?![A-Za-z0-9])"
+    ),
     re.compile(
         rb"""(?i)(?:api[_ -]?key|speech[_ -]?key|subscription[_ -]?key)[^\r\n]{0,10}["'][a-z0-9]{32,}["']"""
     ),

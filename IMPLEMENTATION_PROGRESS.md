@@ -30,3 +30,9 @@ Implementation commit: `714f5322dee8f22c3c7d736bdfa4dc8df2bbcf30`. Documentation
 ## V2.1 release evidence checkpoint (7 December 2026)
 
 Implementation is committed as `41646cc44258df44089feea428ae2fdd7873b602`. Follow-up evidence consolidates 41 pytest passes, 12 Chromium passes, 87% overall / 95% core coverage, the fresh wheel speech smoke, locked package checks, CUDA comparison and FLEURS evaluation. Raw rows are in the existing CSVs and benchmark JSON. Keep the separate CPU lock and ignored CUDA overlay. The follow-up commit carries documentation and release preparation. Readiness is 89/100. External gates remain historical credential revocation, contributor consent, and newly authorized cloud credentials and deployment.
+
+## Defect closure (7 December 2026)
+
+Reproduced all 70 original FLEURS corpus outputs and variants from the same fixture and references. Added calibrated +10 dB noise with achieved SNR recorded, without changing either runtime silence check. The three-beam decode applies only to explicit Hindi on the optional Small model. The Azure Speech key subtype and checksum were confirmed offline, and the path-only scanner now detects the format. OpenRouter and Azure owner actions, contributor approval, and future publication instructions are recorded in the release docs.
+
+Final measured results at this checkpoint are 44 pytest and 12 Chromium passes, 87% overall / 95% core coverage, 58.8% WER / 29.1% CER on the matched 25 Hindi clips with Small, and 2.73× Tiny FP32 speedup with 12 warm measurements per device. The updated readiness is 90/100. Read-only GitHub verification found only the reviewed main ref. The closure commit remains local.

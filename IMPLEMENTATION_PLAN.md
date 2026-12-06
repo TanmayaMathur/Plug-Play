@@ -10,4 +10,4 @@
 1. Implement and verify Windows offline speech, then extend the existing Studio and SDK routes for stage progress and cancellation.
 2. Verify local CPU and CUDA, preserve raw evidence, and publish scoped corpus results to the local engineering bundle.
 3. Run local regression, security and packaging checks. Keep genuine LLM and cloud verification opt-in.
-4. Prepare local release materials. To publish later, obtain owner-confirmed OpenRouter revocation, contributor redistribution approval and explicit GitHub authorization. Cloud deployment requires its own authorization and operational configuration.
+4. Prepare local release materials. To publish later, obtain owner-confirmed OpenRouter revocation and Azure Speech regeneration, contributor redistribution approval and explicit GitHub authorization. Cloud deployment requires its own authorization and operational configuration.

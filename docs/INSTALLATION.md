@@ -28,3 +28,7 @@ $env:WHISPER_PRECISION = 'fp16'
 ```
 
 Unset the three overrides before returning to the locked CPU configuration. Set the Whisper device to `auto` for automatic selection and CPU fallback when CUDA is unavailable.
+
+## Hindi recognition profile
+
+The default model remains multilingual `tiny`. The scoped Hindi evaluation used multilingual `small` on CUDA with FP16. For a Hindi demo, use a separate shell and set `$env:WHISPER_MODEL = 'small'` before running `plug-play models-fetch` and starting Studio with the CUDA overlay. Select Hindi explicitly in Studio. Small then uses three-beam transcription for Hindi. English and automatic language selection retain their existing decoding policy. The checkpoint uses roughly 461 MiB of local disk space. Hindi offline synthesis has its own voice requirement.

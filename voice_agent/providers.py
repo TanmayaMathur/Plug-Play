@@ -93,8 +93,10 @@ class WhisperSTT:
             result = self._model.transcribe(
                 waveform,
                 language=None if language == "auto" else language,
+                task="transcribe",
                 fp16=settings.whisper_precision != "fp32" and str(self._model.device).startswith("cuda"),
                 temperature=0,
+                beam_size=3 if language == "hi" and settings.whisper_model == "small" else None,
                 condition_on_previous_text=False,
             )
             text = result.get("text", "").strip()

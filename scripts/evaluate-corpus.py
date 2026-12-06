@@ -11,7 +11,7 @@ from pathlib import Path
 from voice_agent import Options, Settings, Studio
 from voice_agent.audio import decode, wav
 from voice_agent.errors import StudioError
-from voice_agent.evaluation import csv_rows, edit_distance, normalize
+from voice_agent.evaluation import csv_rows, edit_distance, mix_noise, normalize
 
 
 def load_cases(directory, count):
@@ -39,7 +39,7 @@ def load_cases(directory, count):
                 break
 
 
-def row_for(studio, lang, name, reference, payload, variant, size):
+def row_for(studio, lang, name, reference, payload, variant, size, *, duration=None, snr_db=None):
     expected = reference.split()
     error = None
     start = time.perf_counter()
@@ -50,7 +50,7 @@ def row_for(studio, lang, name, reference, payload, variant, size):
         error = exc.code
     actual = normalize(result.get("transcript", ""))
     stt_ms = result.get("timings_ms", {}).get("stt")
-    sec = result.get("audio_seconds")
+    sec = result.get("audio_seconds", duration)
     word_errors = edit_distance(expected, actual.split()) if reference else ""
     char_errors = edit_distance(reference, actual) if reference else ""
     return {
@@ -58,18 +58,20 @@ def row_for(studio, lang, name, reference, payload, variant, size):
         "license": "CC-BY-4.0" if reference else "",
         "model": studio.settings.whisper_model,
         "device": studio.settings.whisper_device,
+        "precision": studio.settings.whisper_precision,
         "wer": word_errors / len(expected) if expected else "",
         "cer": char_errors / len(reference) if reference else "",
         "language": lang,
         "id": name,
         "variant": variant,
         "length_group": size,
+        "snr_db": round(snr_db, 3) if snr_db is not None else None,
         "reference": reference,
         "prediction": actual,
         "error": error,
-        "status": ("PASS" if error == "silence" else "FAIL")
-        if variant == "silence"
-        else ("FAIL" if error else "PASS"),
+        "status": "PASS"
+        if error == {"silence": "silence", "invalid": "invalid_audio"}.get(variant)
+        else "FAIL",
         "word_errors": word_errors,
         "reference_words": len(expected),
         "char_errors": char_errors,
@@ -84,7 +86,7 @@ def row_for(studio, lang, name, reference, payload, variant, size):
 def summary(rows):
     groups = {}
     for lang in ("en", "hi"):
-        for variant in ("clean", "noise", "faster", "silence"):
+        for variant in ("clean", "noise", "noise_10db", "faster", "silence", "invalid"):
             cases = [r for r in rows if r["language"] == lang and r["variant"] == variant]
             if not cases:
                 continue
@@ -105,24 +107,56 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("directory", type=Path)
     parser.add_argument("--count", type=int, choices=range(1, 51), default=25)
+    parser.add_argument("--language", choices=["en", "hi"])
     parser.add_argument("--output", type=Path, default=Path("V21_CORPUS_RESULTS.csv"))
     args = parser.parse_args()
     rng = random.Random(21)
     rows = []
     with Studio(Settings.from_env()) as studio:
         for lang, name, reference, pcm, duration, i in load_cases(args.directory, args.count):
-            size = "short" if duration < 8 else "long"
-            rows.append(row_for(studio, lang, name, reference, wav(pcm), "clean", size))
+            samples = array.array("h")
             if i <= 5:
-                samples = array.array("h")
                 samples.frombytes(pcm)
-                noise = array.array(
-                    "h", (max(-32768, min(32767, x + rng.randint(-1800, 1800))) for x in samples)
+                noise = array.array("h", (rng.randint(-1800, 1800) for _ in samples))
+            if args.language and args.language != lang:
+                continue
+            size = "short" if duration < 8 else "long"
+            rows.append(
+                row_for(studio, lang, name, reference, wav(pcm), "clean", size, duration=duration)
+            )
+            if i <= 5:
+                for variant, target in (("noise", None), ("noise_10db", 10)):
+                    mixed, snr = mix_noise(samples, noise, target_snr_db=target)
+                    rows.append(
+                        row_for(
+                            studio,
+                            lang,
+                            name,
+                            reference,
+                            wav(mixed.tobytes()),
+                            variant,
+                            size,
+                            duration=duration,
+                            snr_db=snr,
+                        )
+                    )
+                rows.append(
+                    row_for(
+                        studio,
+                        lang,
+                        name,
+                        reference,
+                        wav(pcm, 19200),
+                        "faster",
+                        size,
+                        duration=duration / 1.2,
+                    )
                 )
-                rows.append(row_for(studio, lang, name, reference, wav(noise.tobytes()), "noise", size))
-                rows.append(row_for(studio, lang, name, reference, wav(pcm, 19200), "faster", size))
         for lang in ("en", "hi"):
+            if args.language and args.language != lang:
+                continue
             rows.append(row_for(studio, lang, "synthetic", "", wav(bytes(32000)), "silence", "short"))
+            rows.append(row_for(studio, lang, "synthetic", "", b"invalid audio", "invalid", "short"))
     csv_rows(args.output, rows)
     aggregate = summary(rows)
     args.output.with_suffix(".json").write_text(json.dumps(aggregate, indent=2) + "\n", encoding="utf-8")

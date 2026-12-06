@@ -41,6 +41,21 @@ def normalize(text):
     )
 
 
+def mix_noise(samples, noise, *, target_snr_db=None):
+    """Mix aligned PCM16 samples and report the measured post-clipping SNR."""
+    signal_power = sum(value * value for value in samples)
+    noise_power = sum(value * value for value in noise)
+    scale = 1.0
+    if target_snr_db is not None and signal_power and noise_power:
+        scale = math.sqrt(signal_power / noise_power) * 10 ** (-target_snr_db / 20)
+    mixed = array.array(
+        "h", (max(-32768, min(32767, x + round(scale * y))) for x, y in zip(samples, noise, strict=True))
+    )
+    added_power = sum((x - y) ** 2 for x, y in zip(samples, mixed, strict=True))
+    snr_db = 10 * math.log10(signal_power / added_power) if signal_power and added_power else None
+    return mixed, snr_db
+
+
 def csv_rows(path, rows):
     with path.open("w", encoding="utf-8-sig", newline="") as stream:
         writer = csv.DictWriter(

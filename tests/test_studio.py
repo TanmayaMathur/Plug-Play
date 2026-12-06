@@ -14,7 +14,7 @@ from voice_agent import Options, Settings, Studio
 from voice_agent.audio import decode, extract, wav
 from voice_agent.cli import demo_audio, main
 from voice_agent.errors import StudioError
-from voice_agent.evaluation import edit_distance, normalize
+from voice_agent.evaluation import edit_distance, mix_noise, normalize
 from voice_agent.providers import AzureTTS, ChatProvider, ProviderHTTP, Registry, WhisperSTT
 from voice_agent.security import custom_target
 from voice_agent.web import create_app
@@ -317,6 +317,30 @@ def test_decode_limits_and_evaluation():
     assert normalize("A, b!") == "a b"
 
 
+def test_corpus_noise_has_measured_snr_without_changing_legacy_fixture():
+    noise = [1800, -1800, 1800, -1800]
+    legacy, legacy_snr = mix_noise([32760, -32760, 10, -10], noise)
+    assert list(legacy) == [32767, -32768, 1810, -1810]
+    assert legacy_snr > 0
+    for peak in (100, 1000, 10000):
+        samples = [peak, -peak, -peak, peak]
+        mixed, measured = mix_noise(samples, noise, target_snr_db=10)
+        assert list(mixed) != samples
+        assert measured == pytest.approx(10, abs=0.15)
+    assert normalize("क़लम, की।") == normalize("क़लम की")
+    assert edit_distance(["की"], ["की", "की", "की"]) == 2
+
+
+def test_secret_scan_detects_azure_cognitive_services_format():
+    import runpy
+    from pathlib import Path
+
+    scanner = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts" / "scan_secrets.py"))
+    synthetic = b"A" * 52 + b"JQQJ99" + b"A" * 18 + b"ACOG" + b"A" * 4
+    assert scanner["hits"](b"prefix '" + synthetic + b"' suffix") == 1
+    assert scanner["hits"](synthetic.replace(b"ACOG", b"TEST")) == 0
+
+
 def test_cli_demo_and_sdk(tmp_path, capsys):
     target = tmp_path / "tone.wav"
     assert main(["demo", "--stt", "mock", "--tts", "tone", "--out", str(target)]) == 0
@@ -332,6 +356,25 @@ def test_whisper_missing_weights(tmp_path):
     pytest.importorskip("whisper")
     with pytest.raises(StudioError, match="Acquire"):
         WhisperSTT(Settings(whisper_cache=str(tmp_path))).transcribe(b"abc", "en")
+
+
+def test_small_whisper_uses_beam_search_only_for_explicit_hindi():
+    from types import SimpleNamespace
+
+    pytest.importorskip("whisper")
+    calls = []
+
+    def transcribe(waveform, **options):
+        calls.append(options)
+        return {"text": "fixture"}
+
+    for model, language in (("small", "hi"), ("small", "en"), ("tiny", "hi")):
+        adapter = WhisperSTT(Settings(whisper_model=model))
+        adapter._model = SimpleNamespace(device="cpu", transcribe=transcribe)
+        assert adapter.transcribe(bytes(32000), language) == "fixture"
+    assert [call["beam_size"] for call in calls] == [3, None, None]
+    assert [call["language"] for call in calls] == ["hi", "en", "hi"]
+    assert all(call["task"] == "transcribe" for call in calls)
 
 
 def test_benchmark_outputs(tmp_path):

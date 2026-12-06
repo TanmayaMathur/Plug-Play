@@ -4,7 +4,7 @@
 
 ## Proposed release notes
 
-Plug-Play Studio V2.1 adds Windows offline spoken WAV output, installed voice discovery, configurable speaking rate, and real stage progress with cooperative cancellation. It verifies CPU and CUDA Whisper over the same smoke fixture, expands evaluation to English and Hindi FLEURS subsets, and preserves the deterministic tone provider for regression tests. It includes provider fixtures, document and session checks, and reproducible evaluation commands.
+Plug-Play Studio V2.1 adds Windows offline spoken WAV output, installed voice discovery, configurable speaking rate, and real stage progress with cooperative cancellation. It verifies CPU and CUDA Whisper over the same smoke fixture, expands evaluation to English and Hindi FLEURS subsets, and preserves the deterministic tone provider for regression tests. Final defect closure adds a measured Hindi Small beam profile, a +10 dB corpus condition, and 12-warm-run comparison evidence. It includes provider fixtures, document and session checks, and reproducible evaluation commands.
 
 V2.1 reflects December 2026 AI-assisted modernization. The August 2025 Tequity team prototype and original attribution remain in Git history. No release, remote branch, deployment, paid service or new license was created. Live OpenRouter and Azure are awaiting newly authorized credentials. English Windows voices were verified. This machine exposes no compatible Hindi speech synthesis voice.
 
@@ -14,13 +14,13 @@ V2.1 reflects December 2026 AI-assisted modernization. The August 2025 Tequity t
 
 ## Contributor permission draft
 
-> Hi, I’m preparing a public update to our August 2025 Tequity hackathon prototype. May I publish a modernized derivative under my GitHub account with the original contributors and repository clearly credited? Please identify any portions you own or did not authorize for redistribution, and let me know what license terms you agree to for the original code and assets. No license or publication will be assumed from silence.
+> Hi, I’m preparing a modernized release of our August 2025 Tequity hackathon project. Do you authorize me to publish the modernized version and redistribute the original collaborative code and assets you control under my GitHub account? I’ll preserve Git history, contributor attribution and the link to the team repository. Please specify any excluded files or third-party materials, and any license terms you expressly agree to. I’ll wait for the necessary permissions before publishing or applying a license.
 
 Get explicit authorization from the actual rights holders for the original source and any bundled team assets. No license was found on the original upstream. Third-party libraries and Whisper weights retain their own terms. FLEURS-derived transcripts and metrics are attributed under its CC BY 4.0 terms; audio and model weights are excluded from tracked files. Windows Speech is an OS component and is not distributed here.
 
 ## After approval only
 
-Wait for credential-owner rotation/revocation and contributor permission, then review the exact staged release content. These PowerShell commands publish a new feature branch only and stop on unexpected remote state. They are instructions for later use.
+Wait for documented OpenRouter revocation, Azure Speech key regeneration, contributor permission and explicit publication approval. Review the exact committed release content before running any command that publishes it. These PowerShell commands publish a new feature branch only and stop on unexpected remote state. They are instructions for later use.
 
 ```powershell
 Set-Location 'D:\ResumeProjects\Plug-Play'
