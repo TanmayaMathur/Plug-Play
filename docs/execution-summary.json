@@ -1,0 +1,157 @@
+{
+  "tests": {
+    "PASS": 43,
+    "BLOCKED": 3,
+    "SKIPPED": 2
+  },
+  "benchmarks": {
+    "mock-stt/mock-llm/tone": {
+      "first": {
+        "n": 1,
+        "successful": 1,
+        "stages_ms": {
+          "preprocess": {
+            "mean": 110.543,
+            "median": 110.543,
+            "p95": 110.543,
+            "maximum": 110.543
+          },
+          "stt": {
+            "mean": 0.002,
+            "median": 0.002,
+            "p95": 0.002,
+            "maximum": 0.002
+          },
+          "llm": {
+            "mean": 0.001,
+            "median": 0.001,
+            "p95": 0.001,
+            "maximum": 0.001
+          },
+          "tts": {
+            "mean": 1.581,
+            "median": 1.581,
+            "p95": 1.581,
+            "maximum": 1.581
+          },
+          "total": {
+            "mean": 112.262,
+            "median": 112.262,
+            "p95": 112.262,
+            "maximum": 112.262
+          }
+        }
+      },
+      "warm": {
+        "n": 11,
+        "successful": 11,
+        "stages_ms": {
+          "preprocess": {
+            "mean": 104.885,
+            "median": 103.505,
+            "p95": 112.646,
+            "maximum": 112.646
+          },
+          "stt": {
+            "mean": 0.003,
+            "median": 0.003,
+            "p95": 0.004,
+            "maximum": 0.004
+          },
+          "llm": {
+            "mean": 0.002,
+            "median": 0.002,
+            "p95": 0.003,
+            "maximum": 0.003
+          },
+          "tts": {
+            "mean": 2.847,
+            "median": 3.006,
+            "p95": 3.133,
+            "maximum": 3.133
+          },
+          "total": {
+            "mean": 107.892,
+            "median": 106.682,
+            "p95": 115.937,
+            "maximum": 115.937
+          }
+        }
+      }
+    },
+    "whisper/mock-llm/tone": {
+      "first": {
+        "n": 1,
+        "successful": 1,
+        "stages_ms": {
+          "preprocess": {
+            "mean": 136.649,
+            "median": 136.649,
+            "p95": 136.649,
+            "maximum": 136.649
+          },
+          "stt": {
+            "mean": 6494.494,
+            "median": 6494.494,
+            "p95": 6494.494,
+            "maximum": 6494.494
+          },
+          "llm": {
+            "mean": 0.002,
+            "median": 0.002,
+            "p95": 0.002,
+            "maximum": 0.002
+          },
+          "tts": {
+            "mean": 2.205,
+            "median": 2.205,
+            "p95": 2.205,
+            "maximum": 2.205
+          },
+          "total": {
+            "mean": 6633.528,
+            "median": 6633.528,
+            "p95": 6633.528,
+            "maximum": 6633.528
+          }
+        }
+      },
+      "warm": {
+        "n": 6,
+        "successful": 6,
+        "stages_ms": {
+          "preprocess": {
+            "mean": 124.156,
+            "median": 123.094,
+            "p95": 133.633,
+            "maximum": 133.633
+          },
+          "stt": {
+            "mean": 998.162,
+            "median": 992.38,
+            "p95": 1103.863,
+            "maximum": 1103.863
+          },
+          "llm": {
+            "mean": 0.003,
+            "median": 0.003,
+            "p95": 0.003,
+            "maximum": 0.003
+          },
+          "tts": {
+            "mean": 3.382,
+            "median": 3.599,
+            "p95": 4.26,
+            "maximum": 4.26
+          },
+          "total": {
+            "mean": 1125.879,
+            "median": 1121.082,
+            "p95": 1239.7,
+            "maximum": 1239.7
+          }
+        }
+      }
+    }
+  }
+}

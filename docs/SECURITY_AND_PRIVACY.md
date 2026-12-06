@@ -1,0 +1,9 @@
+# Security and privacy
+
+The development branch removes hardcoded provider credential assignments and tracked bytecode. Secrets come from ignored local configuration. No historical credentials were used. A path-only scan found historical matches in the two Python entry files and their compiled copies at `e8944cba`; rotation and owner confirmation are outstanding. Matching strings were not printed. This is pattern-based scanning, not proof of complete secret absence.
+
+Studio listens on loopback, checks Host and Origin, and serves a restrictive content policy. Session tokens are randomly generated, expire, and are not stored by browser code beyond memory. The service holds short bounded histories and context in process memory. Audio streams through bounded buffers and FFmpeg pipes. It does not retain recordings by default. Selected cloud providers receive the text or document context needed for their request. Avoid sensitive material unless the provider and your environment are approved.
+
+Custom endpoint URLs and credentials are operator-only. Host approval, resolution checks, pinned destination IP, original TLS SNI, and disabled redirects/proxies limit SSRF and credential forwarding. HTTPS verification remains enabled. The explicit loopback exception applies to services the operator controls. Endpoint TLS/DNS pinning was unit-tested with mocked HTTP and DNS; arbitrary live endpoints were not tested.
+
+The local boundary throttles requests, bounds uploads and workers, returns redacted errors and rejects overlap within a session. It is not production authentication. A hostile document can still influence a language model, despite explicit instruction boundaries. The LLM has no tool access. Do not expose this development service publicly. For untrusted multi-user deployment, add account auth, process sandboxing for parsers, detailed load tests and explicit operational policies.

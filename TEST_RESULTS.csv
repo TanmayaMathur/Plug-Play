@@ -1,0 +1,49 @@
+﻿suite,test,status,detail
+pytest,test_studio_html_and_routes,PASS,
+pytest,test_voice_pipeline_and_valid_speech,PASS,
+pytest,test_session_isolation,PASS,
+pytest,test_bad_requests,PASS,
+pytest,test_boundaries,PASS,
+pytest,test_session_bounds_expiration_and_busy,PASS,
+pytest,test_valid_documents_and_rejected_formats,PASS,
+pytest,test_custom_policy_denies_unapproved[https://user@approved.test/v1],PASS,
+pytest,test_custom_policy_denies_unapproved[https://approved.test/v1?secret=x],PASS,
+pytest,test_custom_policy_denies_unapproved[file://approved.test/v1],PASS,
+pytest,test_custom_policy_denies_unapproved[https://other.test/v1],PASS,
+pytest,test_custom_policy_denies_unapproved[http://approved.test/v1],PASS,
+pytest,test_custom_policy_denies_unapproved[https://approved.test/a/../chat/completions],PASS,
+pytest,test_denied_dns_answers[127.0.0.1],PASS,
+pytest,test_denied_dns_answers[169.254.169.254],PASS,
+pytest,test_denied_dns_answers[10.0.0.1],PASS,
+pytest,test_denied_dns_answers[::1],PASS,
+pytest,test_denied_dns_answers[224.0.0.1],PASS,
+pytest,test_provider_routing_and_context,PASS,
+pytest,test_provider_errors[302-provider_failure-1],PASS,
+pytest,test_provider_errors[401-provider_auth-1],PASS,
+pytest,test_provider_errors[429-provider_rate_limit-2],PASS,
+pytest,test_provider_errors[503-provider_failure-2],PASS,
+pytest,test_provider_errors[200-provider_malformed-1],PASS,
+pytest,test_timeout_and_payload,PASS,
+pytest,test_azure_invalid_audio,PASS,
+pytest,test_decode_limits_and_evaluation,PASS,
+pytest,test_cli_demo_and_sdk,PASS,
+pytest,test_whisper_missing_weights,PASS,
+pytest,test_benchmark_outputs,PASS,
+pytest,test_configuration_env,PASS,
+pytest,test_unexpected_failure_is_redacted,PASS,
+pytest,test_real_http_to_explicit_loopback_adapter,PASS,
+Chromium,startup,PASS,local browser fixture
+Chromium,context upload and clear,PASS,local browser fixture
+Chromium,text route,PASS,local browser fixture
+Chromium,audio upload,PASS,local browser fixture
+Chromium,rendered audio player,PASS,local browser fixture
+Chromium,recording with controlled microphone fixture,PASS,local browser fixture
+Chromium,session reset,PASS,local browser fixture
+Chromium,error and retry,PASS,local browser fixture
+Chromium,390 px viewport,PASS,local browser fixture
+Chromium,no browser JavaScript errors,PASS,local browser fixture
+gates,Live OpenRouter,BLOCKED,No newly authorized credentials
+gates,Live Azure Speech,BLOCKED,No newly authorized credentials
+gates,CUDA execution,BLOCKED,CPU lock; GPU not reserved exclusively
+gates,Hindi real speech evaluation,SKIPPED,No validated Hindi fixture in this run
+gates,Remote CI,SKIPPED,Local-only instruction

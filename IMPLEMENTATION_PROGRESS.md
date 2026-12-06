@@ -1,0 +1,20 @@
+# Implementation progress
+
+## Workspace and baseline
+
+D:\ResumeProjects\Plug-Play. Origin is TanmayaMathur/Plug-Play. Clean clone at e8944cba4e5c16ef7e46d78e671ce3e0f2fa026b. Branch `feature/plug-play-v2`. No upstream commands changed a remote. The tracked `tequity` item was an empty regular file. Other project directories were not modified.
+
+## Verified milestones
+
+- Replaced the legacy credential assignments, global sessions and exposed debug entry. Removed committed `.pyc`, the empty artifact and redundant legacy engines while preserving Git history.
+- Installed a project-local Python 3.11.15 environment and built the lockfile with uv. FFmpeg 8.1 and Torch 2.15.0 CPU are available. The RTX 4050 has 6 GiB VRAM; no exclusive GPU run was conducted.
+- Verified Studio/CLI/SDK, mocked provider HTTP, an actual custom loopback HTTP fixture, PDF/DOCX/TXT, session isolation and cached Whisper on CPU.
+- Verified 33 pytest cases and 10 Chromium fixture checks. Coverage 86% overall, 95% core, 86% providers, 97% security module. ruff, scoped mypy, uv pip check and wheel build passed locally. pip-audit showed zero findings for 46 locked runtime dependencies across base, Whisper and legacy extras.
+- Current-tree scan found zero matches for configured patterns. Historic scan found four path-level matches in the two Python files and their bytecode copies at the base commit. Do not test those values.
+- Raw measurement, test and benchmark tables are in the repository root. Desktop and mobile screenshots in docs. See the engineering report for remaining gates.
+
+## Resume without repeating work
+
+`uv sync --locked --extra dev --extra legacy --extra whisper`; `.venv/Scripts/plug-play.exe models-fetch` if the local cache is absent; `.venv/Scripts/python.exe -m pytest --cov=voice_agent`; `.venv/Scripts/plug-play.exe serve --port 8766`. Artifacts in `.local/` are local scratch only. Use `git log -3 --oneline` to identify local V2 commits.
+
+Implementation commit: `714f5322dee8f22c3c7d736bdfa4dc8df2bbcf30`. Documentation and measured evidence are recorded in the following local commit.
