@@ -1,205 +1,58 @@
-# Plug & Play Voice Agent Framework
+# Plug-Play Studio V2.1
 
-A modular, scalable framework for building voice-first AI applications with a simple pipeline: **Speech-to-Text → LLM Processing → Text-to-Speech**.
+A local voice-agent workbench with real Whisper transcription, configurable LLM providers and optional Windows speech synthesis. Studio, the CLI and the installable Python SDK share a bounded FastAPI-backed pipeline.
 
-## 🚀 Features
+**Project history** — August 2025 Tequity Hackathon team prototype. Runner-up and Team Leader are user-supplied achievements. The original collaboration is credited to [Rajpatel800/tequity](https://github.com/Rajpatel800/tequity). V2 and V2.1 are December 2026 AI-assisted modernization. [GitHub repository](https://github.com/TanmayaMathur/Plug-Play) · [Original prototype on Vercel](https://geek-godzzz.vercel.app/). V2.1 is local; the legacy Vercel deployment is not a verified working demo.
 
-- **Modular Architecture**: Easy to swap STT, LLM, and TTS components
-- **Real-time Processing**: Low latency conversational experience (<2s)
-- **Pluggable LLM Agents**: Bring your own custom logic
-- **Multiple Domain Examples**: Healthcare, Customer Support, and more
-- **Simple API/SDK**: Easy integration for developers
-- **Security First**: No sensitive data in plaintext logs
+![Verified local Studio with Whisper and Windows speech](docs/studio-screenshot.png)
 
-## 🏗️ Architecture
+## Run the local demo
 
-```
-┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│   Speech    │───▶│     STT     │───▶│     LLM     │
-│   Input     │    │  (Whisper/  │    │  (Custom    │
-│             │    │   Vosk)     │    │   Agent)    │
-└─────────────┘    └─────────────┘    └─────────────┘
-                                              │
-┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│   Speech    │◀───│     TTS     │◀───│   Response  │
-│   Output    │    │ (ElevenLabs/│    │   Text      │
-│             │    │  pyttsx3)   │    │             │
-└─────────────┘    └─────────────┘    └─────────────┘
+Install Git, uv, and FFmpeg. From the repository root on Windows:
+
+```powershell
+uv sync --locked --python 3.11 --extra whisper
+uv run --no-sync plug-play models-fetch
+uv run --no-sync plug-play serve --port 8766
 ```
 
-## 📦 Installation
+Open [Studio](http://127.0.0.1:8766). Select **Whisper** and **offline** with an installed English voice. Keep **mock** as the LLM. Record or upload a short clip and choose **Process audio**. Studio plays actual local spoken WAV output and labels the LLM as simulated. After model acquisition this path needs no cloud credentials. The deterministic tone remains an explicit test option.
 
-```bash
-# Clone the repository
-git clone <repository-url>
-cd tequity
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Set up environment variables
-cp .env.example .env
-# Edit .env with your API keys
+```powershell
+uv run --no-sync plug-play providers
+uv run --no-sync plug-play demo --audio .local/jfk.wav --language en --out .local/spoken.wav
 ```
 
-## 🎯 Quick Start
+Windows English David and Zira were verified. On the same 25 Hindi FLEURS clips, optional CUDA Small with three-beam Hindi decoding improved WER from 146.9% to 58.8% and CER from 120.0% to 29.1%. Hindi errors remain substantial. The default English path still uses Tiny. Hindi synthesis needs an installed compatible Hindi Windows voice; none was detected here. Reset history and uploaded context using the session controls. Cancel stops a turn at the next stage boundary.
 
-### 1. Basic Usage
+## Architecture
 
-```python
-from voice_agent import VoiceAgent
-from agents.basic_agent import BasicAgent
+Browser, REST and CLI → shared Studio SDK → FFmpeg → STT → LLM → TTS. Documents and conversation history stay bounded within a session. V2.1 adds Windows Speech output, progress and cancellation to the V2 architecture. [Original versus modernized](docs/ORIGINAL_VS_MODERNIZED.md). The original Flask filename retains a small local compatibility module.
 
-# Create a voice agent with basic Q&A capabilities
-agent = VoiceAgent(
-    stt_engine="whisper",
-    llm_agent=BasicAgent(),
-    tts_engine="elevenlabs"
-)
+| Stage | Choices |
+|---|---|
+| STT | Local Whisper CPU/CUDA, deterministic test STT |
+| LLM | Mock, OpenRouter, explicitly approved OpenAI-compatible endpoint |
+| TTS | Windows Speech WAV, Azure Speech adapter, simulated tone |
 
-# Start real-time conversation
-agent.start_conversation()
+The regular lock installs CPU Torch. The RTX 4050 overlay ran Whisper Tiny, Base and Small. On the same 11-second English clip, Tiny FP32 median STT was 922 ms on CPU and 337 ms on CUDA over 12 warm runs each. OpenRouter and Azure are fixture-verified only. [Architecture and SDK](docs/ARCHITECTURE.md) · [Install and device setup](docs/INSTALLATION.md) · [Provider configuration](docs/PROVIDER_GUIDE.md) · [REST API](docs/API_REFERENCE.md)
+
+## Evidence and release status
+
+**44 pytest cases and 12 Chromium checks passed locally.** Coverage measured 87% overall and 95% for the core pipeline. Real browser audio passed with local Whisper and Windows Speech. The locked install and fresh wheel passed. See [testing](docs/TESTING.md) and the [benchmark report](docs/BENCHMARK_RESULTS.md) for CPU/GPU timings and the 25-English / 25-Hindi evaluation.
+
+The current scan found no credential-pattern matches. Historical OpenRouter and Azure Speech keys remain in Git history. Owners must confirm OpenRouter revocation and Azure key regeneration. Original redistribution authorization, including any proposed license, is pending. V2.1 is suitable for a scoped local demo. Public release and deployment are on hold. [Security and credential checklist](docs/SECURITY_AND_PRIVACY.md) · [Release preparation](docs/RELEASE_V21.md) · [Final engineering report](FINAL_ENGINEERING_REPORT.md)
+
+## Two-to-three-minute recruiter walkthrough
+
+Prepare the model and start Studio ahead of time. Capture your own short English sample or prepare the project's public JFK fixture once.
+
+```powershell
+New-Item -ItemType Directory -Force .local | Out-Null
+Invoke-WebRequest 'https://raw.githubusercontent.com/openai/whisper/86098128c0b4f24f0e2aa2994de830614b474227/tests/jfk.flac' -OutFile .local/jfk.flac
+ffmpeg -y -i .local/jfk.flac -ac 1 -ar 16000 -c:a pcm_s16le .local/jfk.wav
 ```
 
-### 2. Custom Agent Integration
-
-```python
-from voice_agent import VoiceAgent
-from agents.base import BaseAgent
-
-class HealthcareAgent(BaseAgent):
-    def process(self, text: str) -> str:
-        # Your custom healthcare logic here
-        return f"Healthcare response to: {text}"
-
-# Use your custom agent
-agent = VoiceAgent(
-    stt_engine="whisper",
-    llm_agent=HealthcareAgent(),
-    tts_engine="elevenlabs"
-)
-```
-
-## 🔧 Configuration
-
-### Environment Variables (.env)
-
-```env
-# OpenAI (for Whisper STT and GPT LLM)
-OPENAI_API_KEY=your_openai_key
-
-# ElevenLabs (for TTS)
-ELEVENLABS_API_KEY=your_elevenlabs_key
-
-# Anthropic (alternative LLM)
-ANTHROPIC_API_KEY=your_anthropic_key
-
-# Vosk (offline STT)
-VOSK_MODEL_PATH=path/to/vosk/model
-```
-
-## 📚 API Documentation
-
-### VoiceAgent Class
-
-```python
-class VoiceAgent:
-    def __init__(
-        self,
-        stt_engine: str = "whisper",
-        llm_agent: BaseAgent = None,
-        tts_engine: str = "elevenlabs",
-        config: dict = None
-    )
-    
-    def start_conversation(self) -> None
-    def process_audio(self, audio_data: bytes) -> bytes
-    def stop_conversation(self) -> None
-```
-
-### BaseAgent Interface
-
-```python
-class BaseAgent(ABC):
-    @abstractmethod
-    def process(self, text: str) -> str:
-        """Process input text and return response"""
-        pass
-    
-    def preprocess(self, text: str) -> str:
-        """Optional preprocessing"""
-        return text
-    
-    def postprocess(self, text: str) -> str:
-        """Optional postprocessing"""
-        return text
-```
-
-## 🎭 Domain Examples
-
-### 1. Healthcare Intake Bot
-
-```python
-from agents.healthcare_agent import HealthcareAgent
-
-agent = VoiceAgent(
-    llm_agent=HealthcareAgent(),
-    config={"domain": "healthcare"}
-)
-```
-
-### 2. Customer Support Agent
-
-```python
-from agents.customer_support_agent import CustomerSupportAgent
-
-agent = VoiceAgent(
-    llm_agent=CustomerSupportAgent(),
-    config={"domain": "customer_support"}
-)
-```
-
-## 🚀 Running the Demo
-
-```bash
-# Start the web interface
-python -m voice_agent.web
-
-# Run with specific agent
-python -m voice_agent.cli --agent healthcare
-
-# Run tests
-pytest tests/
-```
-
-## 📊 Performance Metrics
-
-- **Latency**: <2 seconds for small exchanges
-- **STT Accuracy**: >95% with Whisper
-- **TTS Quality**: Natural-sounding speech
-- **Modularity**: <5 lines to swap components
-
-## 🔒 Security Features
-
-- No sensitive data in logs
-- Secure API key management
-- Audio data encryption in transit
-- Configurable data retention
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Add your custom agent
-4. Submit a pull request
-
-## 📄 License
-
-MIT License - see LICENSE file for details
-
-## 🆘 Support
-
-- Documentation: `/docs`
-- Examples: `/examples`
-- Issues: GitHub Issues
-- Discussions: GitHub Discussions
+1. Use English, Whisper, mock LLM and Windows offline speech. Upload the fixture, wait for the transcript, and play the spoken reply.
+2. Walk through the on-screen stage timings and session reset. Point out which stage uses simulated text.
+3. Show the CPU/CUDA table and English/Hindi error results. Explain the small sample sizes and the limits of this machine's Hindi speech capability. [Interview notes](docs/TECHNICAL_INTERVIEW_GUIDE.md)

@@ -1,0 +1,31 @@
+{
+  "test_status": {
+    "pytest": {
+      "PASS": 44
+    },
+    "Chromium": {
+      "PASS": 12
+    },
+    "supplemental": {
+      "PASS": 10,
+      "BLOCKED": 5,
+      "SKIPPED": 2
+    }
+  },
+  "vercel_browser": {
+    "http": 200,
+    "legacyControls": true,
+    "microphoneWithFixture": true,
+    "playbackElementSupported": true,
+    "browserTitle": "Voice Agent - AI-Powered Voice Assistant",
+    "legacyBackendPresentedSpeech": false,
+    "providerRequestsSent": false
+  },
+  "corpus_variant_failures": 4,
+  "closure": {
+    "noisy_english_original_no_transcripts": 4,
+    "noisy_english_10db_no_transcripts": 0,
+    "covered_gpu_configs": 4,
+    "warm_runs_per_config": 12
+  }
+}

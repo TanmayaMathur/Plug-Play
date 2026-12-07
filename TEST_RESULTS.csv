@@ -1,0 +1,74 @@
+suite,test,status,detail
+pytest,test_studio_html_and_routes,PASS,Closure rerun
+pytest,test_voice_pipeline_and_valid_speech,PASS,Closure rerun
+pytest,test_session_isolation,PASS,Closure rerun
+pytest,test_bad_requests,PASS,Closure rerun
+pytest,test_boundaries,PASS,Closure rerun
+pytest,test_session_bounds_expiration_and_busy,PASS,Closure rerun
+pytest,test_valid_documents_and_rejected_formats,PASS,Closure rerun
+pytest,test_custom_policy_denies_unapproved[https://user@approved.test/v1],PASS,Closure rerun
+pytest,test_custom_policy_denies_unapproved[https://approved.test/v1?secret=x],PASS,Closure rerun
+pytest,test_custom_policy_denies_unapproved[file://approved.test/v1],PASS,Closure rerun
+pytest,test_custom_policy_denies_unapproved[https://other.test/v1],PASS,Closure rerun
+pytest,test_custom_policy_denies_unapproved[http://approved.test/v1],PASS,Closure rerun
+pytest,test_custom_policy_denies_unapproved[https://approved.test/a/../chat/completions],PASS,Closure rerun
+pytest,test_denied_dns_answers[127.0.0.1],PASS,Closure rerun
+pytest,test_denied_dns_answers[169.254.169.254],PASS,Closure rerun
+pytest,test_denied_dns_answers[10.0.0.1],PASS,Closure rerun
+pytest,test_denied_dns_answers[::1],PASS,Closure rerun
+pytest,test_denied_dns_answers[224.0.0.1],PASS,Closure rerun
+pytest,test_provider_routing_and_context,PASS,Closure rerun
+pytest,test_provider_errors[302-provider_failure-1],PASS,Closure rerun
+pytest,test_provider_errors[401-provider_auth-1],PASS,Closure rerun
+pytest,test_provider_errors[429-provider_rate_limit-2],PASS,Closure rerun
+pytest,test_provider_errors[503-provider_failure-2],PASS,Closure rerun
+pytest,test_provider_errors[200-provider_malformed-1],PASS,Closure rerun
+pytest,test_timeout_and_payload,PASS,Closure rerun
+pytest,test_azure_invalid_audio,PASS,Closure rerun
+pytest,test_decode_limits_and_evaluation,PASS,Closure rerun
+pytest,test_corpus_noise_has_measured_snr_without_changing_legacy_fixture,PASS,Closure rerun
+pytest,test_secret_scan_detects_azure_cognitive_services_format,PASS,Closure rerun
+pytest,test_cli_demo_and_sdk,PASS,Closure rerun
+pytest,test_whisper_missing_weights,PASS,Closure rerun
+pytest,test_small_whisper_uses_beam_search_only_for_explicit_hindi,PASS,Closure rerun
+pytest,test_benchmark_outputs,PASS,Closure rerun
+pytest,test_configuration_env,PASS,Closure rerun
+pytest,test_unexpected_failure_is_redacted,PASS,Closure rerun
+pytest,test_real_http_to_explicit_loopback_adapter,PASS,Closure rerun
+pytest,test_windows_speech_voices_and_wav,PASS,Closure rerun
+pytest,test_windows_timeout_redacts_provider_detail,PASS,Closure rerun
+pytest,test_local_voice_metadata_and_real_speech,PASS,Closure rerun
+pytest,test_cancel_waits_for_active_stage_and_never_commits_turn,PASS,Closure rerun
+pytest,test_unavailable_offline_does_not_substitute_tone,PASS,Closure rerun
+pytest,test_windows_concurrent_unicode_speech_no_artifacts,PASS,Closure rerun
+pytest,test_mixed_dns_rejected,PASS,Closure rerun
+pytest,test_provider_refuses_encoded_payload_and_cleartext_auth,PASS,Closure rerun
+Chromium,startup,PASS,Closure rerun on controlled local Studio
+Chromium,context upload and clear,PASS,Closure rerun on controlled local Studio
+Chromium,text route,PASS,Closure rerun on controlled local Studio
+Chromium,audio upload,PASS,Closure rerun on controlled local Studio
+Chromium,rendered audio player,PASS,Closure rerun on controlled local Studio
+Chromium,offline voice playback,PASS,Closure rerun on controlled local Studio
+Chromium,Whisper upload to mock LLM to offline speech playback,PASS,Closure rerun on controlled local Studio
+Chromium,recording with controlled microphone fixture,PASS,Closure rerun on controlled local Studio
+Chromium,session reset,PASS,Closure rerun on controlled local Studio
+Chromium,error and retry,PASS,Closure rerun on controlled local Studio
+Chromium,390 px viewport,PASS,Closure rerun on controlled local Studio
+Chromium,no browser JavaScript errors,PASS,Closure rerun on controlled local Studio
+supplemental,CPU auto fallback,PASS,Locked CPU PyTorch performed actual Whisper inference
+supplemental,CUDA tiny FP32,PASS,RTX 4050 actual cuda:0
+supplemental,CUDA tiny FP16,PASS,RTX 4050 actual cuda:0; retried after GPU preflight hold
+supplemental,CUDA base FP16,PASS,RTX 4050 actual cuda:0
+supplemental,CUDA speech pipeline,PASS,CUDA Whisper plus mock LLM plus Windows Speech WAV
+supplemental,OpenRouter live,BLOCKED,No newly authorized credentials
+supplemental,Azure Speech live,BLOCKED,No newly authorized credentials
+supplemental,Hindi Windows speech,BLOCKED,No compatible installed voice
+supplemental,Vercel server-generated audio,BLOCKED,Legacy health diagnostics returned 404; no billable POST
+supplemental,External custom LLM live,BLOCKED,No authorized external endpoint
+supplemental,Genuine local LLM,SKIPPED,No existing runtime; optional download deferred
+supplemental,Remote CI,SKIPPED,Local-only scope
+supplemental,Final closure cpu,PASS,One cold and twelve warm valid transcriptions
+supplemental,Final closure cuda-fp32,PASS,One cold and twelve warm valid transcriptions
+supplemental,Final closure cuda-fp16,PASS,One cold and twelve warm valid transcriptions
+supplemental,Final closure cuda-base,PASS,One cold and twelve warm valid transcriptions
+supplemental,Final closure cuda-small,PASS,One cold and twelve warm valid transcriptions

@@ -1,14 +1,6 @@
-"""
-Plug & Play Voice Agent Framework
+"""Public Studio SDK."""
 
-A modular framework for building voice-first AI applications.
-"""
+from .config import Settings
+from .core import Options, Studio
 
-from .core import VoiceAgent
-from .agents.base import BaseAgent
-from .config import VoiceAgentConfig
-
-__version__ = "1.0.0"
-__author__ = "Voice Agent Team"
-
-__all__ = ["VoiceAgent", "BaseAgent", "VoiceAgentConfig"]
+__all__ = ["Options", "Settings", "Studio"]

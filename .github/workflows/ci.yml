@@ -1,0 +1,22 @@
+name: Studio checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  local-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: uv sync --locked --python 3.11 --extra dev --extra legacy
+      - run: uv run --no-sync ruff check .
+      - run: uv run --no-sync ruff format --check .
+      - run: uv run --no-sync mypy --follow-imports=silent voice_agent/errors.py voice_agent/config.py
+      - run: uv run --no-sync pytest --cov=voice_agent --cov-report=term-missing
+      - run: uv run --no-sync python scripts/scan_secrets.py
+      - run: uv pip check
+      - run: uv run --no-sync pip-audit --local
+      - run: uv build
